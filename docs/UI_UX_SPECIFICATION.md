@@ -21,7 +21,7 @@ Satu judul per layar dan satu tindakan utama terlihat. Board adalah halaman awal
 
 | Layar | Isi dan perilaku |
 | --- | --- |
-| Board | Kartu memuat judul, ID, prioritas dan metadata yang terisi. Tampilkan jatuh tempo hanya bila ada. Kolom mencantumkan label status dan jumlah hasil. Tekan kartu untuk detail. Drag mengubah status, memakai ambang gerakan dan highlight target. Drop tidak valid atau batal meninggalkan data dan fokus semula. Menu status tersedia pada kartu dan detail. |
+| Board | Kartu memuat judul, ID, prioritas dan metadata yang terisi. Tampilkan jatuh tempo hanya bila ada. Kolom mencantumkan label status dan jumlah hasil. Tekan kartu untuk detail. Drag mengubah status, memakai ambang gerakan dan highlight target. Drop tidak valid atau batal meninggalkan data dan fokus semula. Menu status tersedia pada kartu dan detail. Cari dengan Ctrl+F di Board, gabungkan filter melalui panel Filter, dan gunakan menu Urutkan tiket. |
 | Quick Add | Dialog fokus ke judul dengan Enter menyimpan satu tiket. Tombol “Simpan” setara. Escape menutup dialog jika draft kosong, dan meminta keputusan simpan/buang jika ada draft. Konfirmasi sukses menyebut ID dan menawarkan “Buka tiket”. Jika tiket tersembunyi oleh filter, tampilkan pesan tersebut. |
 | Detail | Judul dan status di atas, metadata di area ringkas. Bagian “Ringkasan”, “Investigasi”, dan “Histori” mengikuti urutan kerja. Ringkasan memuat field HRD. Investigasi menampilkan fakta, blocker, hasil diharapkan dan catatan kronologis. Perubahan field disimpan lewat Simpan, sedangkan catatan baru punya aksi sendiri. Saat berpindah dari draft kotor atau mengubah status dengan draft kotor, tawarkan simpan/buang/batal agar snapshot mencerminkan pilihan pengguna. |
 | Laporan | Pilih minggu/bulan/kustom, tampilkan tanggal konkret, pilih filter, lalu centang hasil. Setiap baris memuat judul, tanggal dan indikator “Dibuka kembali” bila relevan. Panel preview berisi pilihan template, toggle identitas, format dan aksi ekspor. |
@@ -29,6 +29,8 @@ Satu judul per layar dan satu tindakan utama terlihat. Board adalah halaman awal
 | Pengaturan | Tema Sistem/Terang/Gelap, lokasi data, waktu dan hasil backup, mulai backup/restore, ekspor/impor JSON, dan Sampah. Sampah menampilkan objek, status sebelumnya, tanggal hapus dan aksi Pulihkan. |
 
 Daftar bulk memakai checkbox dengan nama aksesibel, header pilih semua hasil terfilter, state campuran, dan indikator “N dipilih”. Filter yang berubah memangkas pilihan yang tidak lagi memenuhi syarat. Bila data berubah sesudah preview, tandai perlu refresh dan nonaktifkan copy/ekspor sampai payload diperbarui. Filter/sort tidak pernah mengubah status. Drag tidak mengubah urutan manual. Sort awal “Terbaru diperbarui”; opsi prioritas mengurutkan Urgent sampai Low lalu waktu pembaruan menurun dan ID; due date menempatkan tanggal terdekat di atas, tanpa tanggal di bawah, seri diselesaikan oleh waktu pembaruan menurun dan ID.
+
+Ringkasan Board menampilkan total Aktif, Terlambat, dan DEFER dari seluruh tiket di luar Sampah. Pintasan mengganti filter status dan keterlambatan, dengan kata kunci dan filter lain tetap berlaku. Jumlah kartu per kolom mengikuti hasil filter. Jika hasil baru menyembunyikan pilihan kartu, Board mengosongkan pilihan sambil mempertahankan panel detail yang sudah dibuka.
 
 ## Keyboard dan aksesibilitas
 

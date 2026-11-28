@@ -14,6 +14,8 @@ Field teks opsional direpresentasikan dengan string kosong, due date dan deleted
 
 Sprint 2 memakai skema versi 1. Core menerima tanggal yang valid dalam format `YYYY-MM-DD`. Adapter SQLite menyimpan tanggal kosong sebagai NULL. Catatan diurutkan menurut waktu pencatatan, dengan ID sebagai pembanding bila timestamp sama. Ketiga event CREATE, TRASH, dan RESTORE commit bersama perubahan tiket yang terkait.
 
+Sprint 4 memakai skema yang sama. Proyeksi Board mencari substring dengan normalisasi Unicode NFC dan perbandingan tanpa membedakan huruf besar dan kecil. Saat ada kata kunci, koneksi baca mengambil deskripsi dan isi catatan dari tiket di luar Sampah. ID, judul, peminta, kategori, dan facet dievaluasi dari proyeksi tiket yang sudah dimuat.
+
 ## Invariant
 
 - Tambah tiket membuat Tickets dan event CREATE dengan status TODO dalam satu transaksi. Menambah catatan atau mengedit detail memperbarui updated_at. Event mengikuti status setelah commit.

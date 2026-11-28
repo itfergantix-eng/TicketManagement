@@ -12,7 +12,7 @@ public partial class MainWindow
 
     private void CanCreateTicket(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = CanUseTickets;
 
-    private void QuickAddTicket(object sender, ExecutedRoutedEventArgs e)
+    private async void QuickAddTicket(object sender, ExecutedRoutedEventArgs e)
     {
         if (!CanUseTickets || model.TicketService is not { } tickets) return;
 
@@ -22,9 +22,15 @@ public partial class MainWindow
         if (dialog.Created is { } created)
         {
             model.SelectedPage = WorkboardPage.Board;
-            model.UpdateTicketLists(created);
-            model.TicketFeedback = $"Tiket {created.Id} disimpan.";
-            if (PageViewport.IsEnabled) FocusBoardSelection();
+            var visible = model.Board.IncludesNewTicket(created);
+            model.TicketFeedback = visible
+                ? $"Tiket {created.Id} disimpan."
+                : $"Tiket {created.Id} disimpan. Tiket tersembunyi oleh filter aktif.";
+            await model.UpdateTicketLists(created);
+            if (visible && PageViewport.IsEnabled && model.SelectedPage == WorkboardPage.Board)
+            {
+                FocusBoardSelection();
+            }
         }
         else if (activeFocus is not null)
         {
@@ -92,7 +98,7 @@ public partial class MainWindow
         try
         {
             var restored = await Task.Run(() => tickets.Restore(selected.Id));
-            model.UpdateTicketLists(restored);
+            await model.UpdateTicketLists(restored);
             model.TrashFeedback = $"Tiket {restored.Id} dipulihkan ke Board.";
         }
         catch (Exception error) when (TicketUiErrors.IsStorageFailure(error))

@@ -4,6 +4,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace ITWorkboard.App;
 
@@ -11,6 +12,7 @@ public partial class MainWindow : Window
 {
     private readonly ShellViewModel model;
     private string? railLayout;
+    private readonly DispatcherTimer calendarTimer = new() { Interval = TimeSpan.FromMinutes(1) };
 
     internal MainWindow(ShellViewModel model)
     {
@@ -25,8 +27,13 @@ public partial class MainWindow : Window
             LayoutDetail();
         };
         Closing += ConfirmWindowClosing;
+        calendarTimer.Tick += (_, _) =>
+        {
+            if (model.IsReady) model.Board.CheckCalendar();
+        };
         Closed += (_, _) =>
         {
+            calendarTimer.Stop();
             model.PropertyChanged -= OnModelChanged;
             model.Dispose();
         };
@@ -36,6 +43,7 @@ public partial class MainWindow : Window
     {
         Loaded -= OnLoaded;
         UpdateRail();
+        calendarTimer.Start();
         await model.InitializeCommand.ExecuteAsync(null);
     }
 
@@ -105,4 +113,16 @@ public partial class MainWindow : Window
     }
 
     private void CloseWorkspace(object sender, RoutedEventArgs e) => Close();
+
+    private void CanSearchBoard(object sender, CanExecuteRoutedEventArgs e) =>
+        e.CanExecute = model.IsReady && model.SelectedPage == WorkboardPage.Board && PageViewport.IsEnabled;
+
+    private void FocusBoardSearch(object sender, ExecutedRoutedEventArgs e)
+    {
+        var search = VisualChildren<TextBox>(PageViewport).FirstOrDefault(box => box.Name == "BoardSearchInput");
+        if (search is null) return;
+
+        search.Focus();
+        search.SelectAll();
+    }
 }

@@ -4,8 +4,8 @@ Entry point pengembangan IT Workboard. Pakai file ini saat pengguna menulis **Ke
 
 ## Posisi
 
-- Sprint terakhir COMPLETE: [Sprint 3](prompts/sprint-03.md), Kanban, panel detail dan histori status.
-- Sprint berikutnya: [Sprint 4](prompts/sprint-04.md), pencarian, filter, pengurutan dan ringkasan operasional. Status NOT STARTED.
+- Sprint terakhir COMPLETE: [Sprint 4](prompts/sprint-04.md), pencarian, filter, pengurutan dan ringkasan operasional.
+- Sprint berikutnya: [Sprint 5](prompts/sprint-05.md), kandidat periode, laporan HRD dan ekspor. Status NOT STARTED.
 - SDK 10.0.404 dipin di `global.json`. Gunakan SDK portabel di `.tools/dotnet` jika tersedia atau SDK global yang sama. [Perintah build dan regresi shell](README.md)
 
 ## Prosedur tiap sesi pengembangan

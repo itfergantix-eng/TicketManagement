@@ -12,6 +12,15 @@ public sealed class TicketService(ITicketStore store, TimeProvider clock, Func<s
 {
     public IReadOnlyList<TicketSummary> List(bool trashed) => store.ListTickets(trashed);
 
+    public BoardResult QueryBoard(IReadOnlyList<TicketSummary> active, BoardCriteria criteria,
+        CancellationToken cancellationToken)
+    {
+        var term = BoardQuery.SearchTerm(criteria.Search);
+        var extra = term.Length == 0 ? null : store.FindBoardTextMatches(term, cancellationToken);
+        return BoardQuery.Evaluate(active, criteria with { Search = term },
+            DateOnly.FromDateTime(clock.GetLocalNow().DateTime), extra, cancellationToken);
+    }
+
     public TicketDetail Open(string id) => store.ReadTicket(id)
         ?? throw new InvalidOperationException("Tiket sudah berada di Sampah atau tidak tersedia.");
 

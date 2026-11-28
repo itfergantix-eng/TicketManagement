@@ -50,4 +50,5 @@ public interface ITicketStore
     bool AppendNote(string id, ProgressNote note);
     TicketSummary? SetTrashed(string id, bool trashed, DateTimeOffset timestamp);
     TicketTransition? ChangeStatus(string id, string targetStatus, TicketFields? draft, DateTimeOffset timestamp);
+    IReadOnlySet<string> FindBoardTextMatches(string normalizedTerm, CancellationToken cancellationToken);
 }

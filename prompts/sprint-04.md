@@ -32,4 +32,10 @@ Perbarui daftar interaksi pencarian dan filter, changelog, roadmap serta gate.
 
 ## Bukti
 
-Diisi saat pelaksanaan.
+28 November 2026 — **COMPLETE**, Windows 11 25H2 x64.
+
+- Restore terkunci dan build Release lulus dengan SDK 10.0.404, tanpa warning atau error. Seluruh 74 tes lulus, terdiri dari 31 Core dan 43 Storage. Suite mencakup Unicode NFC, isi catatan dan deskripsi, filter beririsan, urutan deterministik saat seri, tanggal kosong, batas hari lokal, serta pengecualian Sampah.
+- Smoke test WPF memverifikasi fokus Ctrl+F melalui binding, tiga pengurutan, semua facet, pintasan ringkasan, serta aksi berbeda untuk workspace kosong dan filter tanpa hasil. Proses pencarian, filter, dan pengurutan tidak menambah event. Quick Add memberi tahu ketika filter menyembunyikan tiket yang baru tersimpan.
+- Uji konkurensi menahan query lama hingga hasil baru diterapkan, lalu mengizinkan query lama selesai meskipun sudah dibatalkan. Hasil terbaru tetap tampil. Uji pointer Windows memindahkan tiket terlambat dari DEFER ke DONE dan memverifikasi perubahan hitungan setelah commit.
+- Regresi Windows untuk Quick Add, drag, pembatalan, gagal tulis, panel detail, histori DONE, buka kembali, Sampah, dan restart lulus pada build yang sama. Board dan pencarian tetap dapat digunakan pada jendela minimum 800×540 DIP. Skema tetap versi 1.
+- Alur operator tercatat di [README](../README.md). Execution gate menunjuk [Sprint 5](sprint-05.md).

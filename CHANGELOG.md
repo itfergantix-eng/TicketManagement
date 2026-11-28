@@ -2,6 +2,12 @@
 
 ## Belum dirilis
 
+### Sprint 4 — 2026-11-28
+
+- Menambahkan pencarian Board melalui Ctrl+F, termasuk pencarian Unicode pada deskripsi dan catatan progres.
+- Menambahkan kombinasi filter, tiga pengurutan stabil, reset filter, dan state hasil kosong.
+- Menambahkan ringkasan serta pintasan Aktif, Terlambat, dan DEFER. Query lama tidak dapat menimpa hasil terbaru.
+
 ### Sprint 3 — 2026-11-28
 
 - Mengganti daftar awal dengan Kanban empat kolom, jumlah tiket per status, drag-and-drop, dan menu status yang dapat diakses lewat keyboard.

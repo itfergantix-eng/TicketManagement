@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ITWorkboard.App"
+        xmlns:core="clr-namespace:ITWorkboard.Core;assembly=ITWorkboard.Core"
         Title="IT Workboard" Width="1280" Height="760" MinWidth="800" MinHeight="540"
         WindowStartupLocation="CenterScreen" Language="id-ID"
         FontFamily="{StaticResource InterfaceFont}" FontSize="14"
@@ -9,6 +10,7 @@
         UseLayoutRounding="True" PreviewMouseMove="MoveCardGesture" PreviewMouseLeftButtonUp="EndCardGesture">
     <Window.InputBindings>
         <KeyBinding Key="N" Modifiers="Control" Command="ApplicationCommands.New" />
+        <KeyBinding Key="F" Modifiers="Control" Command="ApplicationCommands.Find" />
         <KeyBinding Key="D1" Modifiers="Control" Command="{Binding NavigateCommand}"
                     CommandParameter="{x:Static local:WorkboardPage.Board}" />
         <KeyBinding Key="D2" Modifiers="Control" Command="{Binding NavigateCommand}"
@@ -18,6 +20,7 @@
     </Window.InputBindings>
     <Window.CommandBindings>
         <CommandBinding Command="ApplicationCommands.New" CanExecute="CanCreateTicket" Executed="QuickAddTicket" />
+        <CommandBinding Command="ApplicationCommands.Find" CanExecute="CanSearchBoard" Executed="FocusBoardSearch" />
     </Window.CommandBindings>
     <Window.Resources>
         <ItemsPanelTemplate x:Key="HorizontalNavigation">
@@ -68,11 +71,24 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
+        <Style x:Key="BoardShortcut" TargetType="ToggleButton">
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="Margin" Value="0,0,6,4" />
+        </Style>
+        <Style x:Key="BoardFacet" TargetType="ComboBox">
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="MinWidth" Value="132" />
+            <Setter Property="MaxWidth" Value="188" />
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="DisplayMemberPath" Value="Label" />
+            <Setter Property="SelectedValuePath" Value="Value" />
+        </Style>
 
         <DataTemplate x:Key="BoardPage">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top">
-                    <StackPanel Orientation="Horizontal">
+                    <WrapPanel>
                         <Button x:Name="QuickAddButton" Content="Buat tiket" Command="ApplicationCommands.New"
                                 MinHeight="34" Padding="16,4" />
                         <Button Content="Buka tiket" Click="OpenSelectedTicket" MinHeight="34" Padding="16,4" Margin="8,0,0,0">
@@ -89,7 +105,47 @@
                                 </Style>
                             </Button.Style>
                         </Button>
-                    </StackPanel>
+                        <Label Content="_Cari tiket" Target="{Binding ElementName=BoardSearchInput}"
+                               VerticalAlignment="Center" Margin="14,0,4,0" Foreground="{DynamicResource TextBrush}" />
+                        <TextBox x:Name="BoardSearchInput" AutomationProperties.Name="Cari tiket" Width="210"
+                                 MinHeight="34" Text="{Binding Board.SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                        <ComboBox Style="{StaticResource BoardFacet}" AutomationProperties.Name="Urutkan tiket"
+                                  Margin="8,0,0,0" ItemsSource="{Binding Board.SortOptions}"
+                                  SelectedValue="{Binding Board.Sort, Mode=TwoWay}" />
+                    </WrapPanel>
+                    <WrapPanel Margin="0,10,0,0">
+                        <ToggleButton Style="{StaticResource BoardShortcut}" IsChecked="{Binding Board.ActiveSelected, Mode=OneWay}"
+                                      Command="{Binding Board.SelectScopeCommand}" CommandParameter="{x:Static core:BoardScope.Active}"
+                                      Content="{Binding Board.ActiveCount}" ContentStringFormat="Aktif {0}" />
+                        <ToggleButton Style="{StaticResource BoardShortcut}" IsChecked="{Binding Board.OverdueSelected, Mode=OneWay}"
+                                      Command="{Binding Board.SelectScopeCommand}" CommandParameter="{x:Static core:BoardScope.Overdue}"
+                                      Content="{Binding Board.OverdueCount}" ContentStringFormat="Terlambat {0}" />
+                        <ToggleButton Style="{StaticResource BoardShortcut}" IsChecked="{Binding Board.DeferredSelected, Mode=OneWay}"
+                                      Command="{Binding Board.SelectScopeCommand}" CommandParameter="{x:Static core:BoardScope.Deferred}"
+                                      Content="{Binding Board.DeferredCount}" ContentStringFormat="DEFER {0}" />
+                        <TextBlock Text="{Binding Board.ResultCountText}" VerticalAlignment="Center" Margin="6,0,0,4"
+                                   Style="{StaticResource MutedText}"
+                                   Visibility="{Binding Board.HasResultCount, Converter={StaticResource VisibleWhenTrue}}" />
+                        <TextBlock Text="Mencari…" VerticalAlignment="Center" Margin="6,0,0,4"
+                                   Style="{StaticResource MutedText}"
+                                   Visibility="{Binding Board.IsSearching, Converter={StaticResource VisibleWhenTrue}}" />
+                    </WrapPanel>
+                    <Expander Header="Filter" Margin="0,2,0,0">
+                        <WrapPanel Margin="0,6,0,0">
+                            <ComboBox Style="{StaticResource BoardFacet}" AutomationProperties.Name="Filter status"
+                                      ItemsSource="{Binding Board.StatusOptions}" SelectedValue="{Binding Board.Status, Mode=TwoWay}" />
+                            <ComboBox Style="{StaticResource BoardFacet}" AutomationProperties.Name="Filter kategori atau proyek"
+                                      ItemsSource="{Binding Board.CategoryOptions}" SelectedValue="{Binding Board.Category, Mode=TwoWay}" />
+                            <ComboBox Style="{StaticResource BoardFacet}" AutomationProperties.Name="Filter departemen"
+                                      ItemsSource="{Binding Board.DepartmentOptions}" SelectedValue="{Binding Board.Department, Mode=TwoWay}" />
+                            <ComboBox Style="{StaticResource BoardFacet}" AutomationProperties.Name="Filter prioritas"
+                                      ItemsSource="{Binding Board.PriorityOptions}" SelectedValue="{Binding Board.Priority, Mode=TwoWay}" />
+                            <CheckBox Content="Hanya terlambat" IsChecked="{Binding Board.OnlyOverdue}" Margin="6,0,12,6"
+                                      VerticalAlignment="Center" />
+                            <Button Content="Hapus filter" Command="{Binding Board.ClearFiltersCommand}" Padding="10,3"
+                                    IsEnabled="{Binding Board.IsFiltered}" MinHeight="34" Margin="0,0,0,6" />
+                        </WrapPanel>
+                    </Expander>
                     <TextBlock Text="{Binding TicketFeedback, NotifyOnTargetUpdated=True}" TargetUpdated="LiveFeedbackChanged"
                                Style="{StaticResource MutedText}" AutomationProperties.LiveSetting="Polite" Margin="0,8,0,12" />
                     <TextBlock Text="Belum ada tiket." Margin="0,0,0,12">
@@ -104,10 +160,21 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
+                    <WrapPanel Margin="0,0,0,10" Visibility="{Binding Board.NoResults, Converter={StaticResource VisibleWhenTrue}}">
+                        <TextBlock Text="Tidak ada tiket yang cocok." Style="{StaticResource MutedText}"
+                                   VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <Button Content="Hapus filter" Command="{Binding Board.ClearFiltersCommand}" Padding="10,3" MinHeight="34" />
+                    </WrapPanel>
+                    <WrapPanel Margin="0,0,0,10" Visibility="{Binding Board.QueryFailed, Converter={StaticResource VisibleWhenTrue}}">
+                        <TextBlock Text="Pencarian gagal." Foreground="{DynamicResource DangerTextBrush}"
+                                   VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <Button Content="Coba lagi" Command="{Binding Board.RetryCommand}" Padding="10,3" MinHeight="34" />
+                    </WrapPanel>
                 </StackPanel>
-                <ScrollViewer x:Name="BoardScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                    <ItemsControl ItemsSource="{Binding BoardColumns}" MinWidth="920"
-                                  Width="{Binding ViewportWidth, ElementName=BoardScroll}">
+                <ScrollViewer x:Name="BoardScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding BoardColumns}" MinWidth="920" MinHeight="260"
+                                  Width="{Binding ViewportWidth, ElementName=BoardScroll}"
+                                  Height="{Binding ViewportHeight, ElementName=BoardScroll}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <UniformGrid Columns="4" />

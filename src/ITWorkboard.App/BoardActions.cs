@@ -30,7 +30,7 @@ public partial class MainWindow
 
     private void OnDetailSummaryChanged(TicketSummary summary)
     {
-        model.UpdateTicketLists(summary);
+        _ = model.UpdateTicketLists(summary);
         if (summary.DeletedAt.HasValue)
         {
             model.TicketFeedback = $"Tiket {summary.Id} dipindah ke Sampah.";
@@ -110,7 +110,7 @@ public partial class MainWindow
         if (ReferenceEquals(sender, e.OriginalSource) && e.AddedItems.Count > 0 && e.AddedItems[0] is TicketSummary selected)
         {
             model.SelectedTicket = selected;
-            foreach (var other in VisualLists(PageViewport))
+            foreach (var other in VisualChildren<ListBox>(PageViewport))
             {
                 if (other.DataContext is BoardColumn && !ReferenceEquals(other, sender))
                 {
@@ -120,17 +120,17 @@ public partial class MainWindow
         }
     }
 
-    private static IEnumerable<ListBox> VisualLists(DependencyObject visual)
+    private static IEnumerable<T> VisualChildren<T>(DependencyObject visual) where T : DependencyObject
     {
-        if (visual is ListBox list)
+        if (visual is T match)
         {
-            yield return list;
+            yield return match;
             yield break;
         }
 
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(visual); i++)
         {
-            foreach (var child in VisualLists(VisualTreeHelper.GetChild(visual, i))) yield return child;
+            foreach (var child in VisualChildren<T>(VisualTreeHelper.GetChild(visual, i))) yield return child;
         }
     }
 
@@ -140,7 +140,7 @@ public partial class MainWindow
         {
             if (model.SelectedTicket is { } selected)
             {
-                var list = VisualLists(PageViewport).FirstOrDefault(column => column.Items.Contains(selected));
+                var list = VisualChildren<ListBox>(PageViewport).FirstOrDefault(column => column.Items.Contains(selected));
                 if (list is not null)
                 {
                     list.SelectedItem = selected;
@@ -176,7 +176,7 @@ public partial class MainWindow
             var changed = await Task.Run(() => tickets.ChangeStatus(ticket.Id, target));
             if (changed.Event is not null)
             {
-                model.UpdateTicketLists(changed.Summary);
+                await model.UpdateTicketLists(changed.Summary);
                 model.TicketFeedback = $"Tiket {ticket.Id} dipindah ke {target}.";
                 FocusBoardSelection();
             }

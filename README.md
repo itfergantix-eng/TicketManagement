@@ -58,6 +58,13 @@ Database utama berada di `%LOCALAPPDATA%\ITWorkboard\data\workboard.db`. Backup 
 - Panel detail tampil sebagai overlay pada jendela sempit dan berdampingan dengan Kanban pada lebar mulai 1440 DIP. Tab **Histori** menampilkan perubahan status, perpindahan ke dan dari Sampah, serta catatan progres.
 - Pindah ke DONE mencatat waktu dan data laporan saat itu. Buka kembali tiket dengan memindahkannya ke status lain. Histori penyelesaian sebelumnya tetap bisa dilihat.
 
+## Pencarian dan filter Board
+
+- Tekan **Ctrl+F** untuk fokus ke pencarian. Cari bagian dari ID, judul, deskripsi, peminta, kategori, atau catatan progres. Pencarian mengenali variasi kapitalisasi dan bentuk Unicode yang setara.
+- Buka **Filter** untuk menyaring status, kategori atau proyek, departemen, prioritas, dan keterlambatan. Semua filter yang dipilih berlaku bersama. **Hapus filter** mengembalikan semua tiket yang tersedia sambil mempertahankan pengurutan.
+- Klik **Aktif**, **Terlambat**, atau **DEFER** untuk mengganti penyaringan status dan keterlambatan. Kata kunci, kategori, departemen, serta prioritas tetap berlaku. Klik pintasan yang sama lagi untuk menonaktifkannya.
+- Ringkasan menghitung seluruh tiket di luar Sampah. Jumlah pada kolom mengikuti hasil pencarian dan filter. Tiket jatuh tempo hari ini dan tiket DONE berada di luar hitungan terlambat.
+
 ## Co-author commit
 
 Hook repo menambahkan akun GitHub `Amerta1090` sebagai co-author setiap kali Git membuat pesan commit. Aktifkan sekali pada setiap clone melalui `git config --local core.hooksPath .githooks`. Untuk memeriksa atribusi commit terbaru, jalankan `git log -1 --format=%B`.

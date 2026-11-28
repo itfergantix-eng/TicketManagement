@@ -24,6 +24,32 @@ public sealed partial class WorkboardDatabase
         return tickets;
     }
 
+    public IReadOnlySet<string> FindBoardTextMatches(string normalizedTerm, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using var connection = Open(paths.Database, SqliteOpenMode.ReadOnly);
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT id, description FROM Tickets WHERE deleted_at IS NULL AND description <> ''
+            UNION ALL
+            SELECT notes.ticket_id, notes.body FROM ProgressNotes AS notes
+            JOIN Tickets AS ticket ON ticket.id = notes.ticket_id WHERE ticket.deleted_at IS NULL;
+            """;
+        using var reader = command.ExecuteReader();
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        while (reader.Read())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var id = reader.GetString(0);
+            if (!ids.Contains(id) && BoardQuery.ContainsText(reader.GetString(1), normalizedTerm))
+            {
+                ids.Add(id);
+            }
+        }
+
+        return ids;
+    }
+
     public TicketDetail? ReadTicket(string id)
     {
         using var connection = Open(paths.Database, SqliteOpenMode.ReadOnly);

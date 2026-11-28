@@ -34,6 +34,9 @@ internal sealed partial class ShellViewModel(
     private IReadOnlyList<BoardColumn>? boardColumns;
     public IReadOnlyList<BoardColumn> BoardColumns =>
         boardColumns ??= TicketStatuses.All.Select(status => new BoardColumn(status, ActiveTickets)).ToArray();
+    private BoardSearchViewModel? board;
+    public BoardSearchViewModel Board => board ??= new BoardSearchViewModel(ActiveTickets, QueryBoard,
+        ApplyBoardResult, TimeProvider.System);
 
     [ObservableProperty]
     public partial TicketSummary? SelectedTicket { get; set; }
@@ -151,6 +154,7 @@ internal sealed partial class ShellViewModel(
             Appearance = savedAppearance;
             applyAppearance(savedAppearance);
             IsReady = true;
+            await Board.Refresh();
         }
         catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException
             or SqliteException or InvalidDataException)
@@ -231,9 +235,33 @@ internal sealed partial class ShellViewModel(
         }
     }
 
-    public void Dispose() => lease?.Dispose();
+    private BoardResult QueryBoard(IReadOnlyList<TicketSummary> tickets, BoardCriteria criteria, CancellationToken token)
+    {
+        return TicketService is { } service
+            ? service.QueryBoard(tickets, criteria, token)
+            : BoardQuery.Evaluate(tickets, criteria, DateOnly.FromDateTime(DateTime.Today), cancellationToken: token);
+    }
 
-    public void UpdateTicketLists(TicketSummary summary)
+    private void ApplyBoardResult(BoardCriteria criteria, BoardResult result)
+    {
+        foreach (var column in BoardColumns)
+        {
+            column.Apply(criteria, result);
+        }
+
+        if (SelectedTicket is { } selected && !result.Positions.ContainsKey(selected.Id))
+        {
+            SelectedTicket = null;
+        }
+    }
+
+    public void Dispose()
+    {
+        board?.Dispose();
+        lease?.Dispose();
+    }
+
+    public Task UpdateTicketLists(TicketSummary summary)
     {
         var active = ActiveTickets.FirstOrDefault(ticket => ticket.Id == summary.Id);
         var trash = TrashedTickets.FirstOrDefault(ticket => ticket.Id == summary.Id);
@@ -258,5 +286,6 @@ internal sealed partial class ShellViewModel(
 
         list.Insert(index, summary);
         if (!isTrashed) SelectedTicket = summary;
+        return Board.Refresh();
     }
 }
