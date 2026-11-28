@@ -1,0 +1,8 @@
+.tools/
+bin/
+obj/
+TestResults/
+.vs/
+*.user
+artifacts/
+/todo.txt

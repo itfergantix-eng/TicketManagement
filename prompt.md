@@ -4,9 +4,9 @@ Entry point pengembangan IT Workboard. Pakai file ini saat pengguna menulis **Ke
 
 ## Posisi
 
-- Sprint terakhir COMPLETE: [Sprint 0](prompts/sprint-00.md), riset, blueprint dan audit dokumen.
-- Sprint berikutnya: [Sprint 1](prompts/sprint-01.md), setup dan fondasi. Status NOT STARTED.
-- Prasyarat yang perlu diperiksa pada Sprint 1: SDK .NET 10. Audit awal belum menemukan SDK. Periksa instalasi/akses di sesi baru dan minta izin jika penyiapan memerlukannya. Lihat [hasil audit](docs/RESEARCH.md).
+- Sprint terakhir COMPLETE: [Sprint 1](prompts/sprint-01.md), setup, shell Windows dan fondasi SQLite.
+- Sprint berikutnya: [Sprint 2](prompts/sprint-02.md), Quick Add dan CRUD. Status NOT STARTED.
+- SDK 10.0.404 dipin di `global.json`. Gunakan SDK portabel di `.tools/dotnet` jika tersedia atau SDK global yang sama. [Perintah build dan regresi shell](README.md)
 
 ## Prosedur tiap sesi pengembangan
 

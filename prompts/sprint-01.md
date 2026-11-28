@@ -33,4 +33,10 @@ Tambahkan perintah restore/build/test, SDK dan data root aktual di [README](../R
 
 ## Bukti
 
-Diisi saat pelaksanaan.
+28 November 2026 — **COMPLETE**, Windows 11 25H2 x64.
+
+- SDK .NET 10.0.404 dipasang portabel di `.tools/dotnet` setelah checksum SHA-512 dicocokkan dengan metadata rilis Microsoft. Restore mengambil paket dari NuGet.org dan menghasilkan lima package lock. `dotnet restore --locked-mode`, `dotnet build -c Release --no-restore`, dan `dotnet test -c Release --no-build` berhasil. Build solution 0 warning dan 0 error. Seluruh 20 tes lulus, terdiri dari 7 Core dan 13 Storage.
+- Tes SQLite memakai direktori temporer. Mencakup inisialisasi 0 → 1 yang idempoten, semua opsi tema, FK dan WAL, upgrade dari fixture versi 1 dengan transaksi yang masih berada di WAL, backup pra-migrasi, rollback dua migrasi, kegagalan lokasi backup, skema asing/tidak lengkap, database rusak, dan pelepasan lock.
+- Apphost Release membuka Board dan membuat database di root uji. Proses kedua pada root yang sama menampilkan “Workspace sudah terbuka”. Harness WPF pada build Release memeriksa empat halaman, ketiga layout navigasi, shortcut melalui binding aktual, lokasi data, tiga opsi tema, dan persistensi Gelap setelah restart. Alat Computer Use gagal menginisialisasi sesi Windows. Validasi menggunakan harness dan render visual WPF. Shortcut diuji melalui binding, tanpa simulasi tombol fisik.
+- Dua proses pengujian WPF berhasil membuka dan membuka ulang shell dari build Release di AppContainer sementara tanpa kapabilitas jaringan. Probe TCP ke listener loopback gagal pada kedua proses, dengan kontrol di luar kontainer berhasil sebelum dan sesudah pengujian. Nilai tema dan folder data bertahan. Pengujian memakai data sementara.
+- Regresi tautan dokumen Sprint 0 dan audit Git tanpa perubahan tak terkait lulus. Petunjuk pengulangan build dan smoke tersedia di [README](../README.md). Execution gate menunjuk [Sprint 2](sprint-02.md).

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../ITWorkboard.Core/ITWorkboard.Core.csproj" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <EmbeddedResource Include="Migrations/*.sql" />
+    <InternalsVisibleTo Include="ITWorkboard.Storage.Tests" />
+  </ItemGroup>
+</Project>

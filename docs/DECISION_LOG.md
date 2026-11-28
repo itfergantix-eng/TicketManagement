@@ -9,5 +9,6 @@
 | D05 | 2026-11-28 | Sampah dapat dipulihkan, backup SQLite dan JSON versi terpisah, release ZIP self-contained. | Data berada di LocalAppData dan tidak ikut folder versi. Recovery dipastikan dengan tes injeksi fault. [Arsitektur](TECHNICAL_ARCHITECTURE.md) |
 | D06 | 2026-11-28 | Dashboard khusus dan lampiran ditunda. | Ringkasan papan dan filter untuk review harian menjadi permukaan produktivitas. |
 | D07 | 2026-11-28 | Antarmuka Bahasa Indonesia, kalender Windows dan minggu mulai Senin, target awal Windows 11 x64. | Diuji pada Sprint 8. Istilah status dan nama template dipertahankan. |
+| D08 | 2026-11-28 | Tambahkan migrasi catatan Notepad ke Sprint 7 agar operator dapat membawa riwayat lama setelah backup dan pemulihan tersedia. | Impor lokal bersifat append, memakai preview dan konfirmasi untuk entri ambigu, serta menjaga laporan periode dari tanggal penyelesaian yang tidak diketahui. [Prompt Sprint 7](../prompts/sprint-07.md) |
 
 Perubahan keputusan berikutnya mencatat tanggal, alasan, dampak pada scope dan sprint serta kontrak yang perlu diperbarui.

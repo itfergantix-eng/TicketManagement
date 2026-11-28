@@ -11,11 +11,13 @@ IT Workboard membantu satu operator IT menangkap request, menyimpan konteks inve
 | P03 | Inti | Temukan dan prioritaskan | Search ID, judul, deskripsi, requester, kategori/proyek, dan catatan. Filter status, prioritas, kategori/proyek, departemen, overdue. Sort terbaru, prioritas, atau jatuh tempo. |
 | P04 | Inti | Laporan HRD | Minggu, bulan, dan tanggal kustom. Filter kategori/proyek, departemen, prioritas. Pilih per item atau semua hasil, preview, copy, export Markdown dan CSV. Template mingguan dan bulanan. |
 | P05 | Inti | AI Handoff | Pilih TODO, IN PROGRESS, DEFER satu per satu atau sekaligus. Lima template, preview, copy, dan export Markdown. |
-| P06 | Inti | Data lokal tahan gangguan | Commit otomatis per aksi, migrasi, cek integritas, backup otomatis dan manual, restore, JSON round-trip, serta proteksi penghapusan. |
+| P06 | Inti | Data lokal tahan gangguan dan bisa dimigrasikan | Commit otomatis per aksi, migrasi skema, cek integritas, backup otomatis dan manual, restore, JSON round-trip, proteksi penghapusan, dan impor catatan Notepad lewat preview. |
 | P07 | Inti | Penggunaan desktop | Navigasi keyboard, alternatif drag, layout adaptif, tema Sistem/Terang/Gelap, umpan balik untuk keadaan loading/error/success dan data kosong. |
 | P08 | Pendukung | Ringkasan operasional | Jumlah active, overdue jika ada due date, dan DEFER sebagai pintasan ke filter. Jumlah per status di board, jumlah selesai untuk periode di Laporan. Histori terbaru per tiket tersedia di detail. |
 
-Dashboard tersendiri, grafik workload, feed aktivitas global, lampiran berkas, notifikasi proaktif, dan ekstraksi Notepad otomatis ditunda. Catatan teks dapat memuat referensi file lokal sebagai teks. Lampiran menambah persoalan backup dan pengungkapan data serta belum terbukti penting untuk capture atau laporan. Tinjau ulang setelah uji penggunaan.
+Dashboard tersendiri, grafik workload, feed aktivitas global, lampiran berkas, dan notifikasi proaktif ditunda. Catatan teks dapat memuat referensi file lokal sebagai teks. Lampiran menambah persoalan backup dan pengungkapan data serta belum terbukti penting untuk capture atau laporan. Tinjau ulang setelah uji penggunaan.
+
+Untuk beralih dari Notepad, operator dapat memilih file `todo.txt`, meninjau calon tiket dan bagian yang ambigu, lalu mengimpor baris terpilih. Pekerjaan selesai tanpa tanggal yang dapat dipastikan tetap terlihat pada board DONE dan histori. Laporan periode menyertakan penyelesaian tersebut setelah tanggal historis dikonfirmasi. [Migrasi di Sprint 7](../prompts/sprint-07.md)
 
 ## Aturan tiket
 

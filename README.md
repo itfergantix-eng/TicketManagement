@@ -2,7 +2,7 @@
 
 Rancangan aplikasi desktop Windows untuk satu operator IT. IT Workboard menyatukan pencatatan request, board empat status, laporan HRD dan handoff AI. Data disimpan lokal. Pengguna memilih apa yang disalin atau diekspor.
 
-Untuk sesi Codex berikutnya, buka workspace ini dan tulis **Kerjakan prompt.md**. Titik awal ada di [prompt.md](prompt.md) dan status resmi ada di [roadmap](docs/DEVELOPMENT_ROADMAP.md). Blueprint ini mendahului source dan executable.
+Untuk sesi Codex berikutnya, buka workspace ini dan tulis **Kerjakan prompt.md**. Titik awal ada di [prompt.md](prompt.md) dan status resmi ada di [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 | Dokumen | Fungsi |
 | --- | --- |
@@ -17,4 +17,29 @@ Untuk sesi Codex berikutnya, buka workspace ini dan tulis **Kerjakan prompt.md**
 | [Decision log](docs/DECISION_LOG.md) | Alasan dan dampak keputusan proyek |
 | [Changelog](CHANGELOG.md) | Jejak perubahan per sprint |
 
-Rancangan stack memakai .NET 10 LTS, WPF dan SQLite. Path yang direncanakan untuk data adalah `%LOCALAPPDATA%\ITWorkboard\data\workboard.db` dan backup lokal di `%LOCALAPPDATA%\ITWorkboard\backups\`. Petunjuk build ditambahkan setelah Sprint 1 memverifikasi proyek.
+## Build di Windows 11 x64
+
+Gunakan SDK .NET **10.0.404** sesuai `global.json`. PowerShell berikut memakai SDK portabel apabila tersedia di `.tools/dotnet`. SDK global dengan versi yang sama juga didukung. [Unduhan resmi .NET 10](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+
+```powershell
+$dotnet = if (Test-Path .tools/dotnet/dotnet.exe) {
+    (Resolve-Path .tools/dotnet/dotnet.exe).Path
+} else {
+    'dotnet'
+}
+& $dotnet restore --locked-mode
+& $dotnet build -c Release --no-restore
+& $dotnet test -c Release --no-build
+```
+
+Uji shell dengan direktori data baru. Untuk membuka workspace utama, hilangkan opsi `--data-root` dan argumennya.
+
+```powershell
+$testRoot = [IO.Directory]::CreateTempSubdirectory('itworkboard-smoke-').FullName
+$app = 'src/ITWorkboard.App/bin/Release/net10.0-windows/ITWorkboard.App.dll'
+& $dotnet $app --data-root $testRoot
+```
+
+Shell membuka Board dan mendukung Ctrl+1, Ctrl+2, dan Ctrl+3 untuk Board, Laporan, dan AI Handoff. Di Pengaturan, pilih Sistem, Terang, atau Gelap. Buka ulang dengan `$testRoot` yang sama untuk memeriksa bahwa pilihan tema tersimpan. Untuk menguji lock, jalankan perintah yang sama pada terminal kedua saat jendela pertama terbuka. Jendela kedua akan menampilkan pesan “Workspace sudah terbuka”.
+
+Database utama berada di `%LOCALAPPDATA%\ITWorkboard\data\workboard.db`. Backup pramigrasi tersimpan di `%LOCALAPPDATA%\ITWorkboard\backups\` saat database yang sudah ada membutuhkan migrasi. Folder data dan backup aktual ditampilkan di Pengaturan.
