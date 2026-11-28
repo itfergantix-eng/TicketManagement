@@ -31,6 +31,9 @@ internal sealed partial class ShellViewModel(
     public TicketService? TicketService { get; private set; }
     public ObservableCollection<TicketSummary> ActiveTickets { get; } = [];
     public ObservableCollection<TicketSummary> TrashedTickets { get; } = [];
+    private IReadOnlyList<BoardColumn>? boardColumns;
+    public IReadOnlyList<BoardColumn> BoardColumns =>
+        boardColumns ??= TicketStatuses.All.Select(status => new BoardColumn(status, ActiveTickets)).ToArray();
 
     [ObservableProperty]
     public partial TicketSummary? SelectedTicket { get; set; }

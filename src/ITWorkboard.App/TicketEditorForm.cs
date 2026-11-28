@@ -53,7 +53,9 @@ internal sealed class TicketEditorForm
         values = Sections.SelectMany(section => section.Fields).ToDictionary(field => field.Name);
     }
 
-    public IReadOnlyList<TicketFieldSection> Sections { get; }
+    private IReadOnlyList<TicketFieldSection> Sections { get; }
+    public IReadOnlyList<TicketFieldSection> SummarySections => [Sections[0], Sections[2]];
+    public IReadOnlyList<TicketFieldSection> InvestigationSections => [Sections[1]];
     public TicketPriority[] Priorities { get; } = Enum.GetValues<TicketPriority>();
 
     public TicketFields ToFields(TicketPriority priority) => new(

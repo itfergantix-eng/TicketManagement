@@ -22,7 +22,7 @@ public sealed class TicketService(ITicketStore store, TimeProvider clock, Func<s
         for (var attempt = 0; attempt < 8; attempt++)
         {
             var id = generateId?.Invoke() ?? "IT-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(6));
-            var ticket = new TicketSummary(id, title, "TODO", TicketPriority.Normal, now, now);
+            var ticket = new TicketSummary(id, title, TicketStatuses.Todo, TicketPriority.Normal, now, now);
             if (store.TryInsertTicket(ticket))
             {
                 return ticket;
@@ -55,6 +55,17 @@ public sealed class TicketService(ITicketStore store, TimeProvider clock, Func<s
     public TicketSummary MoveToTrash(string id) => ChangeTrash(id, true);
 
     public TicketSummary Restore(string id) => ChangeTrash(id, false);
+
+    public TicketTransition ChangeStatus(string id, string targetStatus, TicketFields? draft = null)
+    {
+        if (!TicketStatuses.All.Contains(targetStatus))
+        {
+            throw new TicketInputException(nameof(TicketSummary.Status), "Pilih status tiket yang tersedia.");
+        }
+
+        return store.ChangeStatus(id, targetStatus, draft is null ? null : Validate(draft), Now())
+            ?? throw new InvalidOperationException("Tiket sudah berada di Sampah atau tidak tersedia.");
+    }
 
     private TicketSummary ChangeTrash(string id, bool trashed) => store.SetTrashed(id, trashed, Now())
         ?? throw new InvalidOperationException("Keadaan tiket sudah berubah. Buka kembali daftar tiket.");

@@ -8,7 +8,7 @@ namespace ITWorkboard.App;
 
 public partial class MainWindow
 {
-    private bool CanUseTickets => model.IsReady && !model.IsTicketBusy && !model.IsSavingAppearance;
+    private bool CanUseTickets => model.IsReady && !model.IsTicketBusy && !model.IsSavingAppearance && editor?.IsBusy != true;
 
     private void CanCreateTicket(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = CanUseTickets;
 
@@ -24,6 +24,7 @@ public partial class MainWindow
             model.SelectedPage = WorkboardPage.Board;
             model.UpdateTicketLists(created);
             model.TicketFeedback = $"Tiket {created.Id} disimpan.";
+            if (PageViewport.IsEnabled) FocusBoardSelection();
         }
         else if (activeFocus is not null)
         {
@@ -34,6 +35,14 @@ public partial class MainWindow
     private async void OpenSelectedTicket(object sender, RoutedEventArgs e)
     {
         if (!CanUseTickets || model.TicketService is not { } tickets || model.SelectedTicket is not { } selected) return;
+
+        if (editor?.TicketId == selected.Id)
+        {
+            editor.FocusFirstField();
+            return;
+        }
+
+        if (!await TryCloseDetail()) return;
 
         model.IsTicketBusy = true;
         TicketDetail detail;
@@ -51,21 +60,14 @@ public partial class MainWindow
             model.IsTicketBusy = false;
         }
 
-        var editor = new TicketEditorWindow(tickets, detail) { Owner = this };
-        editor.ShowDialog();
-        if (editor.Updated is { } summary)
-        {
-            model.UpdateTicketLists(summary);
-            model.TicketFeedback = summary.DeletedAt.HasValue
-                ? $"Tiket {summary.Id} dipindah ke Sampah."
-                : $"Tiket {summary.Id} diperbarui.";
-        }
+        ShowDetail(tickets, detail);
     }
 
     private void OpenTicketByKey(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter)
+        if (e.Key == Key.Enter && sender is System.Windows.Controls.ListBox { SelectedItem: TicketSummary ticket })
         {
+            model.SelectedTicket = ticket;
             e.Handled = true;
             OpenSelectedTicket(sender, e);
         }
@@ -74,8 +76,10 @@ public partial class MainWindow
     private void OpenTicketByDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (e.OriginalSource is DependencyObject visual &&
-            System.Windows.Controls.ItemsControl.ContainerFromElement((System.Windows.Controls.ListBox)sender, visual) is not null)
+            System.Windows.Controls.ItemsControl.ContainerFromElement((System.Windows.Controls.ListBox)sender, visual)
+                is System.Windows.Controls.ListBoxItem { DataContext: TicketSummary ticket })
         {
+            model.SelectedTicket = ticket;
             OpenSelectedTicket(sender, e);
         }
     }

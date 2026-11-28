@@ -5,7 +5,7 @@ namespace ITWorkboard.Storage;
 
 public sealed partial class WorkboardDatabase
 {
-    private const string SummaryColumns = "id, title, status, priority, created_at, updated_at, deleted_at";
+    private const string SummaryColumns = "id, title, status, priority, created_at, updated_at, deleted_at, requester, department, category, due_date";
 
     public IReadOnlyList<TicketSummary> ListTickets(bool trashed)
     {
@@ -31,7 +31,7 @@ public sealed partial class WorkboardDatabase
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = $"""
-            SELECT {SummaryColumns}, requester, department, category, due_date, description, known_facts,
+            SELECT {SummaryColumns}, description, known_facts,
                    blockers, expected_outcome, hrd_issue, hrd_action, resolution
             FROM Tickets WHERE id = $id AND deleted_at IS NULL;
             """;
@@ -46,8 +46,8 @@ public sealed partial class WorkboardDatabase
             }
 
             summary = ReadSummary(reader);
-            fields = new TicketFields(summary.Title, summary.Priority, reader.GetString(7), reader.GetString(8),
-                reader.GetString(9), reader.IsDBNull(10) ? "" : reader.GetString(10), reader.GetString(11),
+            fields = new TicketFields(summary.Title, summary.Priority, summary.Requester, summary.Department,
+                summary.Category, summary.DueDate, reader.GetString(11),
                 reader.GetString(12), reader.GetString(13), reader.GetString(14), reader.GetString(15),
                 reader.GetString(16), reader.GetString(17));
         }
@@ -64,7 +64,21 @@ public sealed partial class WorkboardDatabase
             }
         }
 
-        return new TicketDetail(summary, fields, notes);
+        command.CommandText = """
+            SELECT event_id, kind, from_status, to_status, occurred_at
+            FROM TicketEvents WHERE ticket_id = $id ORDER BY event_id DESC;
+            """;
+        var history = new List<TicketEvent>();
+        using (var reader = command.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                history.Add(new TicketEvent(reader.GetInt64(0), reader.GetString(1),
+                    reader.IsDBNull(2) ? null : reader.GetString(2), reader.GetString(3), ReadTime(reader, 4)));
+            }
+        }
+
+        return new TicketDetail(summary, fields, notes, history);
     }
 
     public bool TryInsertTicket(TicketSummary summary)
@@ -82,7 +96,7 @@ public sealed partial class WorkboardDatabase
             return false;
         }
 
-        AddEvent(command, "CREATE", null, "TODO");
+        AddEvent(command, "CREATE", null, TicketStatuses.Todo);
         transaction.Commit();
         return true;
     }
@@ -91,6 +105,11 @@ public sealed partial class WorkboardDatabase
     {
         using var connection = Open(paths.Database, SqliteOpenMode.ReadWrite);
         using var command = WriteCommand(connection, null, id, timestamp);
+        return UpdateFields(command, fields);
+    }
+
+    private static TicketSummary? UpdateFields(SqliteCommand command, TicketFields fields)
+    {
         command.CommandText = $"""
             UPDATE Tickets SET title = $title, priority = $priority, requester = $requester,
                 department = $department, category = $category, due_date = $dueDate, description = $description,
@@ -113,6 +132,66 @@ public sealed partial class WorkboardDatabase
         command.Parameters.AddWithValue("$resolution", fields.Resolution);
         using var reader = command.ExecuteReader();
         return reader.Read() ? ReadSummary(reader) : null;
+    }
+
+    public TicketTransition? ChangeStatus(string id, string targetStatus, TicketFields? draft, DateTimeOffset timestamp)
+    {
+        using var connection = Open(paths.Database, SqliteOpenMode.ReadWrite);
+        using var transaction = connection.BeginTransaction();
+        using var command = WriteCommand(connection, transaction, id, timestamp);
+        command.CommandText = $"SELECT {SummaryColumns} FROM Tickets WHERE id = $id AND deleted_at IS NULL;";
+        TicketSummary previous;
+        using (var reader = command.ExecuteReader())
+        {
+            if (!reader.Read())
+            {
+                return null;
+            }
+
+            previous = ReadSummary(reader);
+        }
+
+        if (previous.Status == targetStatus)
+        {
+            return new TicketTransition(previous, null);
+        }
+
+        if (draft is not null)
+        {
+            UpdateFields(command, draft);
+        }
+
+        command.CommandText = $"""
+            UPDATE Tickets SET status = $target, updated_at = $at
+            WHERE id = $id AND deleted_at IS NULL RETURNING {SummaryColumns};
+            """;
+        command.Parameters.AddWithValue("$target", targetStatus);
+        TicketSummary updated;
+        using (var reader = command.ExecuteReader())
+        {
+            if (!reader.Read())
+            {
+                return null;
+            }
+
+            updated = ReadSummary(reader);
+        }
+
+        var eventId = AddEvent(command, "STATUS", previous.Status, targetStatus);
+        if (targetStatus == TicketStatuses.Done)
+        {
+            command.CommandText = """
+                INSERT INTO CompletionSnapshots (event_id, title, requester, department, category, priority,
+                                                 hrd_issue, hrd_action, resolution)
+                SELECT $eventId, title, requester, department, category, priority, hrd_issue, hrd_action, resolution
+                FROM Tickets WHERE id = $id;
+                """;
+            command.Parameters.AddWithValue("$eventId", eventId);
+            command.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+        return new TicketTransition(updated, new TicketEvent(eventId, "STATUS", previous.Status, targetStatus, timestamp));
     }
 
     public bool AppendNote(string id, ProgressNote note)
@@ -160,7 +239,8 @@ public sealed partial class WorkboardDatabase
 
     private static TicketSummary ReadSummary(SqliteDataReader reader) =>
         new(reader.GetString(0), reader.GetString(1), reader.GetString(2), Enum.Parse<TicketPriority>(reader.GetString(3)),
-            ReadTime(reader, 4), ReadTime(reader, 5), reader.IsDBNull(6) ? null : ReadTime(reader, 6));
+            ReadTime(reader, 4), ReadTime(reader, 5), reader.IsDBNull(6) ? null : ReadTime(reader, 6),
+            reader.GetString(7), reader.GetString(8), reader.GetString(9), reader.IsDBNull(10) ? "" : reader.GetString(10));
 
     private static DateTimeOffset ReadTime(SqliteDataReader reader, int index) =>
         DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(index));
@@ -175,15 +255,15 @@ public sealed partial class WorkboardDatabase
         return command;
     }
 
-    private static void AddEvent(SqliteCommand command, string kind, string? from, string to)
+    private static long AddEvent(SqliteCommand command, string kind, string? from, string to)
     {
         command.CommandText = """
             INSERT INTO TicketEvents (ticket_id, kind, from_status, to_status, occurred_at)
-            VALUES ($id, $kind, $from, $to, $at);
+            VALUES ($id, $kind, $from, $to, $at) RETURNING event_id;
             """;
         command.Parameters.AddWithValue("$kind", kind);
         command.Parameters.AddWithValue("$from", from is null ? DBNull.Value : from);
         command.Parameters.AddWithValue("$to", to);
-        command.ExecuteNonQuery();
+        return (long)command.ExecuteScalar()!;
     }
 }

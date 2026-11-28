@@ -6,7 +6,7 @@
         WindowStartupLocation="CenterScreen" Language="id-ID"
         FontFamily="{StaticResource InterfaceFont}" FontSize="14"
         Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}"
-        UseLayoutRounding="True">
+        UseLayoutRounding="True" PreviewMouseMove="MoveCardGesture" PreviewMouseLeftButtonUp="EndCardGesture">
     <Window.InputBindings>
         <KeyBinding Key="N" Modifiers="Control" Command="ApplicationCommands.New" />
         <KeyBinding Key="D1" Modifiers="Control" Command="{Binding NavigateCommand}"
@@ -31,6 +31,42 @@
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Padding" Value="12,9" />
             <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+        </Style>
+        <Style x:Key="TicketCard" TargetType="ListBoxItem" BasedOn="{StaticResource TicketRow}">
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <EventSetter Event="Loaded" Handler="PrepareCardStatusMenu" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="CardBorder" Background="{DynamicResource WindowBrush}"
+                                BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="1"
+                                Padding="{TemplateBinding Padding}" CornerRadius="4">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="CardBorder" Property="BorderBrush" Value="{DynamicResource ControlOutlineBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="CardBorder" Property="Background" Value="{DynamicResource SelectionBrush}" />
+                                <Setter TargetName="CardBorder" Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="CardMetadata" TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="TextWrapping" Value="NoWrap" />
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <DataTemplate x:Key="BoardPage">
@@ -69,38 +105,91 @@
                         </TextBlock.Style>
                     </TextBlock>
                 </StackPanel>
-                <ListBox x:Name="TicketList" AutomationProperties.Name="Daftar tiket" ItemsSource="{Binding ActiveTickets}"
-                         SelectedItem="{Binding SelectedTicket}" ItemContainerStyle="{StaticResource TicketRow}"
-                         PreviewKeyDown="OpenTicketByKey" MouseDoubleClick="OpenTicketByDoubleClick"
-                         Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource SeparatorBrush}">
-                    <ListBox.Style>
-                        <Style TargetType="ListBox">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding ActiveTickets.Count}" Value="0">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ListBox.Style>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="124" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding Id}" Style="{StaticResource MutedText}" FontSize="12" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Status}" HorizontalAlignment="Right" FontSize="12" />
-                                    <TextBlock Text="{Binding Priority}" HorizontalAlignment="Right" Style="{StaticResource MutedText}" FontSize="12" />
-                                </StackPanel>
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+                <ScrollViewer x:Name="BoardScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding BoardColumns}" MinWidth="920"
+                                  Width="{Binding ViewportWidth, ElementName=BoardScroll}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="4" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Lane}" AllowDrop="True" DragOver="OverStatusColumn"
+                                        DragLeave="LeaveStatusColumn" Drop="DropOnStatusColumn"
+                                        AutomationProperties.Name="{Binding Status}">
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Top" Style="{StaticResource LaneHeader}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Ellipse>
+                                                        <Ellipse.Style>
+                                                            <Style TargetType="Ellipse" BasedOn="{StaticResource LaneMarker}">
+                                                                <Setter Property="Fill" Value="{DynamicResource StatusTodoBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="IN PROGRESS">
+                                                                        <Setter Property="Fill" Value="{DynamicResource StatusInProgressBrush}" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="DEFER">
+                                                                        <Setter Property="Fill" Value="{DynamicResource StatusDeferBrush}" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="DONE">
+                                                                        <Setter Property="Fill" Value="{DynamicResource StatusDoneBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Ellipse.Style>
+                                                    </Ellipse>
+                                                    <TextBlock Style="{StaticResource LaneTitle}" Text="{Binding Status}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding Tickets.Count}"
+                                                           Style="{StaticResource MutedText}" FontSize="13" />
+                                            </Grid>
+                                        </Border>
+                                        <ListBox ItemsSource="{Binding Tickets}" AutomationProperties.Name="{Binding Status}"
+                                                 ItemContainerStyle="{StaticResource TicketCard}"
+                                                 SelectionChanged="SelectBoardTicket" PreviewKeyDown="OpenTicketByKey"
+                                                 MouseDoubleClick="OpenTicketByDoubleClick"
+                                                 PreviewMouseLeftButtonDown="StartCardGesture"
+                                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                 Background="Transparent" BorderThickness="0" Padding="5">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                                                        <DockPanel Margin="0,5,0,0">
+                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Priority}"
+                                                                       Style="{StaticResource MutedText}" FontSize="12" />
+                                                            <TextBlock Text="{Binding Id}" Style="{StaticResource MutedText}" FontSize="12" />
+                                                        </DockPanel>
+                                                        <TextBlock Style="{StaticResource CardMetadata}" Text="{Binding Category}" />
+                                                        <TextBlock Style="{StaticResource CardMetadata}" Text="{Binding Requester}" />
+                                                        <TextBlock>
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock" BasedOn="{StaticResource CardMetadata}">
+                                                                    <Setter Property="Text" Value="{Binding DueDate, StringFormat='Jatuh tempo {0}'}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding DueDate}" Value="">
+                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
             </DockPanel>
         </DataTemplate>
         <DataTemplate x:Key="ReportsPage">
@@ -110,6 +199,7 @@
             <TextBlock Style="{StaticResource MutedText}" Text="Belum ada tiket aktif untuk dipilih." />
         </DataTemplate>
         <DataTemplate x:Key="SettingsPage">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel MaxWidth="680" HorizontalAlignment="Left">
                 <TextBlock Style="{StaticResource SectionHeading}" Text="Tampilan" />
                 <Label Target="{Binding ElementName=ThemePicker}" Content="_Tema" Padding="0" Margin="0,12,0,4"
@@ -204,6 +294,7 @@
                     </Button.Style>
                 </Button>
             </StackPanel>
+            </ScrollViewer>
         </DataTemplate>
     </Window.Resources>
 
@@ -250,8 +341,13 @@
                     <TextBlock x:Name="PageHeading" AutomationProperties.AutomationId="PageHeading"
                                Text="{Binding PageTitle}" Style="{StaticResource PageHeading}" />
                 </Border>
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <ContentControl Content="{Binding}" HorizontalContentAlignment="Stretch">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition x:Name="DetailColumn" Width="0" />
+                    </Grid.ColumnDefinitions>
+                    <ContentControl x:Name="PageViewport" Content="{Binding}" HorizontalContentAlignment="Stretch"
+                                    VerticalContentAlignment="Stretch">
                         <ContentControl.Style>
                             <Style TargetType="ContentControl">
                                 <Setter Property="ContentTemplate" Value="{StaticResource BoardPage}" />
@@ -269,7 +365,14 @@
                             </Style>
                         </ContentControl.Style>
                     </ContentControl>
-                </ScrollViewer>
+                    <Border x:Name="DetailShade" Background="#70000000" MouseLeftButtonDown="CloseDetailOverlay"
+                            Visibility="Collapsed" />
+                    <Border x:Name="DetailSurface" Visibility="Collapsed" BorderThickness="1"
+                            BorderBrush="{DynamicResource ControlOutlineBrush}" Background="{DynamicResource SurfaceBrush}">
+                        <ContentControl x:Name="DetailContent" HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch" />
+                    </Border>
+                </Grid>
             </DockPanel>
         </DockPanel>
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="500" Margin="24">

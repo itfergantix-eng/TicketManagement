@@ -5,7 +5,7 @@ using Xunit;
 
 namespace ITWorkboard.Storage.Tests;
 
-public sealed class TicketStoreTests : IDisposable
+public sealed partial class TicketStoreTests : IDisposable
 {
     private readonly DirectoryInfo temp = Directory.CreateTempSubdirectory("itworkboard-tickets-");
     private readonly TestClock clock = new();

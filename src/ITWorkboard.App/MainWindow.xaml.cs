@@ -19,9 +19,12 @@ public partial class MainWindow : Window
         DataContext = model;
         model.PropertyChanged += OnModelChanged;
         Loaded += OnLoaded;
-        SizeChanged += (_, _) => UpdateRail();
-        // Keep the workspace lease until a pending settings write has completed.
-        Closing += (_, e) => e.Cancel = model.IsSavingAppearance || model.IsTicketBusy;
+        SizeChanged += (_, _) =>
+        {
+            UpdateRail();
+            LayoutDetail();
+        };
+        Closing += ConfirmWindowClosing;
         Closed += (_, _) =>
         {
             model.PropertyChanged -= OnModelChanged;
@@ -46,6 +49,7 @@ public partial class MainWindow : Window
 
         if (model.IsReady && e.PropertyName is nameof(ShellViewModel.IsReady) or nameof(ShellViewModel.SelectedPage))
         {
+            LayoutDetail();
             RestoreNavigationFocus();
         }
         else if (e.PropertyName == nameof(ShellViewModel.StartupMessage))

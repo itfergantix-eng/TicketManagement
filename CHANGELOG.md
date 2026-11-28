@@ -2,6 +2,12 @@
 
 ## Belum dirilis
 
+### Sprint 3 — 2026-11-28
+
+- Mengganti daftar awal dengan Kanban empat kolom, jumlah tiket per status, drag-and-drop, dan menu status yang dapat diakses lewat keyboard.
+- Menambahkan panel detail adaptif dengan tab Ringkasan, Investigasi, dan Histori.
+- Menyimpan status, event, snapshot DONE, serta perubahan draf yang disetujui dalam satu transaksi. Histori penyelesaian tetap tersedia saat tiket dibuka kembali.
+
 ### Sprint 2 — 2026-11-28
 
 - Menambahkan Quick Add melalui Ctrl+N, daftar tiket, editor detail, dan catatan progres bertanggal.

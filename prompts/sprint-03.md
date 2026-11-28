@@ -32,4 +32,10 @@ Perbarui petunjuk board/histori, aturan skema bila berubah, changelog, roadmap d
 
 ## Bukti
 
-Diisi saat pelaksanaan.
+28 November 2026 — **COMPLETE**, Windows 11 25H2 x64.
+
+- Restore terkunci dan build Release lulus dengan SDK 10.0.404, tanpa warning atau error. Seluruh 57 tes lulus, termasuk 16 pasangan status, no-op, rollback event dan snapshot, data Sampah, serta dua siklus DONE dan buka kembali.
+- Smoke test pada jendela WPF foreground memakai pointer Windows untuk memindahkan kartu antarkolom. Escape, drop di kolom asal, drop di luar board dan fault SQLite mempertahankan status serta histori. Shift+F10 membuka menu kartu. Menu kartu dan detail menjalankan layanan perubahan status yang sama.
+- Panel detail terverifikasi pada 800 DIP sebagai overlay dan pada 1480 DIP sebagai panel berdampingan. Opsi simpan, buang dan batal untuk draf diuji. Snapshot hasil DONE mencakup field draf yang disetujui dan snapshot lama tetap utuh.
+- Quick Add, edit detail, catatan progres, Sampah dan pemulihan diuji dengan data sintetis. Setelah restart proses, tiket kembali pada kolom DONE dengan jam selesai, histori, catatan dan dua snapshot. Suite Sprint 2 lulus sebagai baseline. Skema tetap versi 1.
+- [README](../README.md) mendokumentasikan penggunaan Kanban dan histori. Execution gate menunjuk [Sprint 4](sprint-04.md).

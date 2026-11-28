@@ -51,6 +51,13 @@ Database utama berada di `%LOCALAPPDATA%\ITWorkboard\data\workboard.db`. Backup 
 3. Gunakan **Tambah catatan** untuk menyimpan catatan progres secara terpisah. Detail menampilkan catatan menurut waktu pencatatan.
 4. Pilih **Pindah ke Sampah** dari detail untuk menghapus lunak. Buka **Pengaturan → Sampah**, pilih tiket, lalu klik **Pulihkan** untuk mengembalikannya ke Board.
 
+## Kanban, status, dan histori
+
+- Seret kartu ke kolom TODO, IN PROGRESS, DEFER, atau DONE. Dari keyboard, fokuskan kartu dan tekan **Shift+F10**, pilih status dengan tombol panah, lalu tekan **Enter**. Menu **Pindah status** juga tersedia di panel detail.
+- Jika detail belum disimpan, tentukan apakah perubahan disimpan bersama status baru, dibuang, atau perpindahan dibatalkan. Draf catatan progres tetap tersedia sampai ditambahkan atau dibuang secara terpisah.
+- Panel detail tampil sebagai overlay pada jendela sempit dan berdampingan dengan Kanban pada lebar mulai 1440 DIP. Tab **Histori** menampilkan perubahan status, perpindahan ke dan dari Sampah, serta catatan progres.
+- Pindah ke DONE mencatat waktu dan data laporan saat itu. Buka kembali tiket dengan memindahkannya ke status lain. Histori penyelesaian sebelumnya tetap bisa dilihat.
+
 ## Co-author commit
 
 Hook repo menambahkan akun GitHub `Amerta1090` sebagai co-author setiap kali Git membuat pesan commit. Aktifkan sekali pada setiap clone melalui `git config --local core.hooksPath .githooks`. Untuk memeriksa atribusi commit terbaru, jalankan `git log -1 --format=%B`.
