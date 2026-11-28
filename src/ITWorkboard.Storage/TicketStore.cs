@@ -1,0 +1,189 @@
+using ITWorkboard.Core;
+using Microsoft.Data.Sqlite;
+
+namespace ITWorkboard.Storage;
+
+public sealed partial class WorkboardDatabase
+{
+    private const string SummaryColumns = "id, title, status, priority, created_at, updated_at, deleted_at";
+
+    public IReadOnlyList<TicketSummary> ListTickets(bool trashed)
+    {
+        using var connection = Open(paths.Database, SqliteOpenMode.ReadOnly);
+        using var command = connection.CreateCommand();
+        command.CommandText = trashed
+            ? $"SELECT {SummaryColumns} FROM Tickets WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id;"
+            : $"SELECT {SummaryColumns} FROM Tickets WHERE deleted_at IS NULL ORDER BY updated_at DESC, id;";
+        using var reader = command.ExecuteReader();
+        var tickets = new List<TicketSummary>();
+        while (reader.Read())
+        {
+            tickets.Add(ReadSummary(reader));
+        }
+
+        return tickets;
+    }
+
+    public TicketDetail? ReadTicket(string id)
+    {
+        using var connection = Open(paths.Database, SqliteOpenMode.ReadOnly);
+        using var transaction = connection.BeginTransaction(deferred: true);
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = $"""
+            SELECT {SummaryColumns}, requester, department, category, due_date, description, known_facts,
+                   blockers, expected_outcome, hrd_issue, hrd_action, resolution
+            FROM Tickets WHERE id = $id AND deleted_at IS NULL;
+            """;
+        command.Parameters.AddWithValue("$id", id);
+        TicketSummary summary;
+        TicketFields fields;
+        using (var reader = command.ExecuteReader())
+        {
+            if (!reader.Read())
+            {
+                return null;
+            }
+
+            summary = ReadSummary(reader);
+            fields = new TicketFields(summary.Title, summary.Priority, reader.GetString(7), reader.GetString(8),
+                reader.GetString(9), reader.IsDBNull(10) ? "" : reader.GetString(10), reader.GetString(11),
+                reader.GetString(12), reader.GetString(13), reader.GetString(14), reader.GetString(15),
+                reader.GetString(16), reader.GetString(17));
+        }
+
+        command.CommandText = """
+            SELECT id, body, created_at FROM ProgressNotes WHERE ticket_id = $id ORDER BY created_at, id;
+            """;
+        var notes = new List<ProgressNote>();
+        using (var reader = command.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                notes.Add(new ProgressNote(reader.GetString(0), reader.GetString(1), ReadTime(reader, 2)));
+            }
+        }
+
+        return new TicketDetail(summary, fields, notes);
+    }
+
+    public bool TryInsertTicket(TicketSummary summary)
+    {
+        using var connection = Open(paths.Database, SqliteOpenMode.ReadWrite);
+        using var transaction = connection.BeginTransaction();
+        using var command = WriteCommand(connection, transaction, summary.Id, summary.CreatedAt);
+        command.CommandText = """
+            INSERT INTO Tickets (id, title, created_at, updated_at) VALUES ($id, $title, $at, $at)
+            ON CONFLICT(id) DO NOTHING;
+            """;
+        command.Parameters.AddWithValue("$title", summary.Title);
+        if (command.ExecuteNonQuery() == 0)
+        {
+            return false;
+        }
+
+        AddEvent(command, "CREATE", null, "TODO");
+        transaction.Commit();
+        return true;
+    }
+
+    public TicketSummary? UpdateTicket(string id, TicketFields fields, DateTimeOffset timestamp)
+    {
+        using var connection = Open(paths.Database, SqliteOpenMode.ReadWrite);
+        using var command = WriteCommand(connection, null, id, timestamp);
+        command.CommandText = $"""
+            UPDATE Tickets SET title = $title, priority = $priority, requester = $requester,
+                department = $department, category = $category, due_date = $dueDate, description = $description,
+                known_facts = $knownFacts, blockers = $blockers, expected_outcome = $expectedOutcome,
+                hrd_issue = $hrdIssue, hrd_action = $hrdAction, resolution = $resolution, updated_at = $at
+            WHERE id = $id AND deleted_at IS NULL RETURNING {SummaryColumns};
+            """;
+        command.Parameters.AddWithValue("$title", fields.Title);
+        command.Parameters.AddWithValue("$priority", fields.Priority.ToString());
+        command.Parameters.AddWithValue("$requester", fields.Requester);
+        command.Parameters.AddWithValue("$department", fields.Department);
+        command.Parameters.AddWithValue("$category", fields.Category);
+        command.Parameters.AddWithValue("$dueDate", fields.DueDate.Length == 0 ? DBNull.Value : fields.DueDate);
+        command.Parameters.AddWithValue("$description", fields.Description);
+        command.Parameters.AddWithValue("$knownFacts", fields.KnownFacts);
+        command.Parameters.AddWithValue("$blockers", fields.Blockers);
+        command.Parameters.AddWithValue("$expectedOutcome", fields.ExpectedOutcome);
+        command.Parameters.AddWithValue("$hrdIssue", fields.HrdIssue);
+        command.Parameters.AddWithValue("$hrdAction", fields.HrdAction);
+        command.Parameters.AddWithValue("$resolution", fields.Resolution);
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? ReadSummary(reader) : null;
+    }
+
+    public bool AppendNote(string id, ProgressNote note)
+    {
+        using var connection = Open(paths.Database, SqliteOpenMode.ReadWrite);
+        using var transaction = connection.BeginTransaction();
+        using var command = WriteCommand(connection, transaction, id, note.CreatedAt);
+        command.CommandText = "UPDATE Tickets SET updated_at = $at WHERE id = $id AND deleted_at IS NULL;";
+        if (command.ExecuteNonQuery() == 0)
+        {
+            return false;
+        }
+
+        command.CommandText = "INSERT INTO ProgressNotes (id, ticket_id, body, created_at) VALUES ($noteId, $id, $body, $at);";
+        command.Parameters.AddWithValue("$noteId", note.Id);
+        command.Parameters.AddWithValue("$body", note.Body);
+        command.ExecuteNonQuery();
+        transaction.Commit();
+        return true;
+    }
+
+    public TicketSummary? SetTrashed(string id, bool trashed, DateTimeOffset timestamp)
+    {
+        using var connection = Open(paths.Database, SqliteOpenMode.ReadWrite);
+        using var transaction = connection.BeginTransaction();
+        using var command = WriteCommand(connection, transaction, id, timestamp);
+        command.CommandText = trashed
+            ? $"UPDATE Tickets SET deleted_at = $at WHERE id = $id AND deleted_at IS NULL RETURNING {SummaryColumns};"
+            : $"UPDATE Tickets SET deleted_at = NULL, updated_at = $at WHERE id = $id AND deleted_at IS NOT NULL RETURNING {SummaryColumns};";
+        TicketSummary summary;
+        using (var reader = command.ExecuteReader())
+        {
+            if (!reader.Read())
+            {
+                return null;
+            }
+
+            summary = ReadSummary(reader);
+        }
+
+        AddEvent(command, trashed ? "TRASH" : "RESTORE", summary.Status, summary.Status);
+        transaction.Commit();
+        return summary;
+    }
+
+    private static TicketSummary ReadSummary(SqliteDataReader reader) =>
+        new(reader.GetString(0), reader.GetString(1), reader.GetString(2), Enum.Parse<TicketPriority>(reader.GetString(3)),
+            ReadTime(reader, 4), ReadTime(reader, 5), reader.IsDBNull(6) ? null : ReadTime(reader, 6));
+
+    private static DateTimeOffset ReadTime(SqliteDataReader reader, int index) =>
+        DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(index));
+
+    private static SqliteCommand WriteCommand(SqliteConnection connection, SqliteTransaction? transaction, string id,
+        DateTimeOffset timestamp)
+    {
+        var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$at", timestamp.ToUnixTimeMilliseconds());
+        return command;
+    }
+
+    private static void AddEvent(SqliteCommand command, string kind, string? from, string to)
+    {
+        command.CommandText = """
+            INSERT INTO TicketEvents (ticket_id, kind, from_status, to_status, occurred_at)
+            VALUES ($id, $kind, $from, $to, $at);
+            """;
+        command.Parameters.AddWithValue("$kind", kind);
+        command.Parameters.AddWithValue("$from", from is null ? DBNull.Value : from);
+        command.Parameters.AddWithValue("$to", to);
+        command.ExecuteNonQuery();
+    }
+}

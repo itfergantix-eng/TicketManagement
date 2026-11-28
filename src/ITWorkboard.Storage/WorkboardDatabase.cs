@@ -3,7 +3,7 @@ using Microsoft.Data.Sqlite;
 
 namespace ITWorkboard.Storage;
 
-public sealed class WorkboardDatabase
+public sealed partial class WorkboardDatabase : ITicketStore
 {
     private static readonly string[] DefaultMigrations = [LoadMigration("0001.sql")];
     private readonly WorkspacePaths paths;

@@ -1,0 +1,20 @@
+<Window x:Class="ITWorkboard.App.QuickAddWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Buat tiket" Width="480" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Language="id-ID"
+        FontFamily="{StaticResource InterfaceFont}" FontSize="14"
+        Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}">
+    <StackPanel Margin="24">
+        <Label Content="_Judul tiket" Target="{Binding ElementName=TitleInput}" Padding="0"
+               Foreground="{DynamicResource TextBrush}" />
+        <TextBox x:Name="TitleInput" MinHeight="34" Margin="0,6,0,0" />
+        <TextBlock x:Name="Feedback" TextWrapping="Wrap" Foreground="{DynamicResource DangerTextBrush}"
+                   AutomationProperties.LiveSetting="Polite" Margin="0,6,0,12" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="CancelButton" IsCancel="True" Content="Batal" MinHeight="34" Padding="14,4" />
+            <Button x:Name="SaveButton" IsDefault="True" Click="SaveTicket" Content="Simpan"
+                    MinHeight="34" Padding="14,4" Margin="8,0,0,0" />
+        </StackPanel>
+    </StackPanel>
+</Window>

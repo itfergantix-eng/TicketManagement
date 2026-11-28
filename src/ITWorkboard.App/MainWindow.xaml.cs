@@ -3,6 +3,7 @@ using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 
 namespace ITWorkboard.App;
 
@@ -20,7 +21,7 @@ public partial class MainWindow : Window
         Loaded += OnLoaded;
         SizeChanged += (_, _) => UpdateRail();
         // Keep the workspace lease until a pending settings write has completed.
-        Closing += (_, e) => e.Cancel = model.IsSavingAppearance;
+        Closing += (_, e) => e.Cancel = model.IsSavingAppearance || model.IsTicketBusy;
         Closed += (_, _) =>
         {
             model.PropertyChanged -= OnModelChanged;
@@ -37,6 +38,12 @@ public partial class MainWindow : Window
 
     private void OnModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(ShellViewModel.IsReady) or nameof(ShellViewModel.IsTicketBusy)
+            or nameof(ShellViewModel.IsSavingAppearance))
+        {
+            CommandManager.InvalidateRequerySuggested();
+        }
+
         if (model.IsReady && e.PropertyName is nameof(ShellViewModel.IsReady) or nameof(ShellViewModel.SelectedPage))
         {
             RestoreNavigationFocus();
@@ -53,12 +60,12 @@ public partial class MainWindow : Window
             (NavigationList.ItemContainerGenerator.ContainerFromIndex((int)model.SelectedPage) as ListBoxItem)?.Focus());
     }
 
-    private void AppearanceFeedbackChanged(object sender, DataTransferEventArgs e)
+    private void LiveFeedbackChanged(object sender, DataTransferEventArgs e)
     {
         RaiseLiveRegion((UIElement)sender);
     }
 
-    private static void RaiseLiveRegion(UIElement element)
+    internal static void RaiseLiveRegion(UIElement element)
     {
         if (AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
         {

@@ -8,6 +8,7 @@
         Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}"
         UseLayoutRounding="True">
     <Window.InputBindings>
+        <KeyBinding Key="N" Modifiers="Control" Command="ApplicationCommands.New" />
         <KeyBinding Key="D1" Modifiers="Control" Command="{Binding NavigateCommand}"
                     CommandParameter="{x:Static local:WorkboardPage.Board}" />
         <KeyBinding Key="D2" Modifiers="Control" Command="{Binding NavigateCommand}"
@@ -15,6 +16,9 @@
         <KeyBinding Key="D3" Modifiers="Control" Command="{Binding NavigateCommand}"
                     CommandParameter="{x:Static local:WorkboardPage.Handoff}" />
     </Window.InputBindings>
+    <Window.CommandBindings>
+        <CommandBinding Command="ApplicationCommands.New" CanExecute="CanCreateTicket" Executed="QuickAddTicket" />
+    </Window.CommandBindings>
     <Window.Resources>
         <ItemsPanelTemplate x:Key="HorizontalNavigation">
             <StackPanel Orientation="Horizontal" />
@@ -23,47 +27,80 @@
             <StackPanel />
         </ItemsPanelTemplate>
 
+        <Style x:Key="TicketRow" TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="12,9" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+        </Style>
+
         <DataTemplate x:Key="BoardPage">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="Belum ada tiket." Margin="0,0,0,18"
-                           Style="{StaticResource MutedText}" />
-                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                    <UniformGrid Columns="4" MinWidth="920" VerticalAlignment="Top"
-                                 Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
-                        <Border Style="{StaticResource Lane}">
-                            <Border Style="{StaticResource LaneHeader}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Style="{StaticResource LaneMarker}" Fill="{DynamicResource StatusTodoBrush}" />
-                                    <TextBlock Style="{StaticResource LaneTitle}" Text="TODO" />
+                <StackPanel DockPanel.Dock="Top">
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="QuickAddButton" Content="Buat tiket" Command="ApplicationCommands.New"
+                                MinHeight="34" Padding="16,4" />
+                        <Button Content="Buka tiket" Click="OpenSelectedTicket" MinHeight="34" Padding="16,4" Margin="8,0,0,0">
+                            <Button.Style>
+                                <Style TargetType="Button">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedTicket}" Value="{x:Null}">
+                                            <Setter Property="IsEnabled" Value="False" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsTicketBusy}" Value="True">
+                                            <Setter Property="IsEnabled" Value="False" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </StackPanel>
+                    <TextBlock Text="{Binding TicketFeedback, NotifyOnTargetUpdated=True}" TargetUpdated="LiveFeedbackChanged"
+                               Style="{StaticResource MutedText}" AutomationProperties.LiveSetting="Polite" Margin="0,8,0,12" />
+                    <TextBlock Text="Belum ada tiket." Margin="0,0,0,12">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveTickets.Count}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+                <ListBox x:Name="TicketList" AutomationProperties.Name="Daftar tiket" ItemsSource="{Binding ActiveTickets}"
+                         SelectedItem="{Binding SelectedTicket}" ItemContainerStyle="{StaticResource TicketRow}"
+                         PreviewKeyDown="OpenTicketByKey" MouseDoubleClick="OpenTicketByDoubleClick"
+                         Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource SeparatorBrush}">
+                    <ListBox.Style>
+                        <Style TargetType="ListBox">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ActiveTickets.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ListBox.Style>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="124" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Id}" Style="{StaticResource MutedText}" FontSize="12" />
                                 </StackPanel>
-                            </Border>
-                        </Border>
-                        <Border Style="{StaticResource Lane}">
-                            <Border Style="{StaticResource LaneHeader}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Style="{StaticResource LaneMarker}" Fill="{DynamicResource StatusInProgressBrush}" />
-                                    <TextBlock Style="{StaticResource LaneTitle}" Text="IN PROGRESS" />
+                                <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Status}" HorizontalAlignment="Right" FontSize="12" />
+                                    <TextBlock Text="{Binding Priority}" HorizontalAlignment="Right" Style="{StaticResource MutedText}" FontSize="12" />
                                 </StackPanel>
-                            </Border>
-                        </Border>
-                        <Border Style="{StaticResource Lane}">
-                            <Border Style="{StaticResource LaneHeader}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Style="{StaticResource LaneMarker}" Fill="{DynamicResource StatusDeferBrush}" />
-                                    <TextBlock Style="{StaticResource LaneTitle}" Text="DEFER" />
-                                </StackPanel>
-                            </Border>
-                        </Border>
-                        <Border Style="{StaticResource Lane}" Margin="0">
-                            <Border Style="{StaticResource LaneHeader}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Style="{StaticResource LaneMarker}" Fill="{DynamicResource StatusDoneBrush}" />
-                                    <TextBlock Style="{StaticResource LaneTitle}" Text="DONE" />
-                                </StackPanel>
-                            </Border>
-                        </Border>
-                    </UniformGrid>
-                </ScrollViewer>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
             </DockPanel>
         </DataTemplate>
         <DataTemplate x:Key="ReportsPage">
@@ -82,7 +119,7 @@
                           DisplayMemberPath="Label" SelectedValuePath="Mode"
                           SelectedValue="{Binding Appearance, Mode=TwoWay}" IsEnabled="{Binding CanEditAppearance}" />
                 <TextBlock Text="{Binding AppearanceFeedback, NotifyOnTargetUpdated=True}"
-                           TargetUpdated="AppearanceFeedbackChanged" AutomationProperties.LiveSetting="Polite"
+                           TargetUpdated="LiveFeedbackChanged" AutomationProperties.LiveSetting="Polite"
                            MinHeight="22" Margin="0,6,0,0">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
@@ -107,6 +144,65 @@
                 <TextBox x:Name="BackupLocation" AutomationProperties.AutomationId="BackupLocation"
                          Text="{Binding BackupPath, Mode=OneWay}" IsReadOnly="True"
                          MinHeight="34" />
+                <Border BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,1,0,0" Margin="0,24,0,20" />
+                <TextBlock Style="{StaticResource SectionHeading}" Text="Sampah" />
+                <TextBlock Text="{Binding TrashFeedback, NotifyOnTargetUpdated=True}" TargetUpdated="LiveFeedbackChanged"
+                           Style="{StaticResource MutedText}" AutomationProperties.LiveSetting="Polite" Margin="0,6,0,0" />
+                <TextBlock Text="Tidak ada tiket di Sampah.">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding TrashedTickets.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <ListBox x:Name="TrashList" ItemsSource="{Binding TrashedTickets}" SelectedItem="{Binding SelectedTrash}"
+                         ItemContainerStyle="{StaticResource TicketRow}" AutomationProperties.Name="Tiket di Sampah"
+                         MaxHeight="250" Margin="0,8,0,0" Background="{DynamicResource SurfaceBrush}">
+                    <ListBox.Style>
+                        <Style TargetType="ListBox">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding TrashedTickets.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ListBox.Style>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Id}" Style="{StaticResource MutedText}" Margin="0,0,14,0" />
+                                    <TextBlock Text="{Binding Status}" Style="{StaticResource MutedText}" Margin="0,0,14,0" />
+                                    <TextBlock Text="{Binding DeletedAt.LocalDateTime, StringFormat={}{0:g}}" Style="{StaticResource MutedText}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <Button x:Name="RestoreTicketButton" Content="Pulihkan" Click="RestoreSelectedTicket" HorizontalAlignment="Left"
+                        MinHeight="34" Padding="16,4" Margin="0,8,0,0">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedTrash}" Value="{x:Null}">
+                                    <Setter Property="IsEnabled" Value="False" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsTicketBusy}" Value="True">
+                                    <Setter Property="IsEnabled" Value="False" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding TrashedTickets.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
             </StackPanel>
         </DataTemplate>
     </Window.Resources>

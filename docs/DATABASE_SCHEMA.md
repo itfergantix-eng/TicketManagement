@@ -12,6 +12,8 @@ SQLite. Tanggal waktu disimpan sebagai integer Unix UTC milidetik. Due date beru
 
 Field teks opsional direpresentasikan dengan string kosong, due date dan deleted_at menggunakan NULL. Nama kategori/proyek dan departemen bebas dengan autocomplete dari nilai yang sudah dipakai. Status, prioritas, panjang, pola ID, dan batas bidang divalidasi pada Core serta lewat constraint DB jika relevan. Semua field edit teks panjang dibatasi 16.000 karakter per field/note. Metadata pendek dibatasi 120 karakter. Gunakan penanganan pencarian dan perbandingan kategori yang konsisten dengan query filter. Pilihan awal pencarian substring Unicode case-insensitive di aplikasi pada proyeksi daftar, lalu pindah ke indeks hanya setelah profil data memerlukannya. Jangan interpolasi input ke SQL.
 
+Sprint 2 memakai skema versi 1. Core menerima tanggal yang valid dalam format `YYYY-MM-DD`. Adapter SQLite menyimpan tanggal kosong sebagai NULL. Catatan diurutkan menurut waktu pencatatan, dengan ID sebagai pembanding bila timestamp sama. Ketiga event CREATE, TRASH, dan RESTORE commit bersama perubahan tiket yang terkait.
+
 ## Invariant
 
 - Tambah tiket membuat Tickets dan event CREATE dengan status TODO dalam satu transaksi. Menambah catatan atau mengedit detail memperbarui updated_at. Event mengikuti status setelah commit.

@@ -43,3 +43,14 @@ $app = 'src/ITWorkboard.App/bin/Release/net10.0-windows/ITWorkboard.App.dll'
 Shell membuka Board dan mendukung Ctrl+1, Ctrl+2, dan Ctrl+3 untuk Board, Laporan, dan AI Handoff. Di Pengaturan, pilih Sistem, Terang, atau Gelap. Buka ulang dengan `$testRoot` yang sama untuk memeriksa bahwa pilihan tema tersimpan. Untuk menguji lock, jalankan perintah yang sama pada terminal kedua saat jendela pertama terbuka. Jendela kedua akan menampilkan pesan “Workspace sudah terbuka”.
 
 Database utama berada di `%LOCALAPPDATA%\ITWorkboard\data\workboard.db`. Backup pramigrasi tersimpan di `%LOCALAPPDATA%\ITWorkboard\backups\` saat database yang sudah ada membutuhkan migrasi. Folder data dan backup aktual ditampilkan di Pengaturan.
+
+## Quick Add, detail, dan Sampah
+
+1. Tekan **Ctrl+N** atau klik **Buat tiket**. Isi judul, lalu tekan **Enter**. Tiket tersimpan sebagai TODO dan dipilih di daftar Board.
+2. Pilih **Buka tiket** atau tekan **Enter** pada baris terpilih. Isi detail yang diperlukan dan tekan **Ctrl+S**. Isi jatuh tempo hanya jika diperlukan, dengan format `YYYY-MM-DD`.
+3. Gunakan **Tambah catatan** untuk menyimpan catatan progres secara terpisah. Detail menampilkan catatan menurut waktu pencatatan.
+4. Pilih **Pindah ke Sampah** dari detail untuk menghapus lunak. Buka **Pengaturan → Sampah**, pilih tiket, lalu klik **Pulihkan** untuk mengembalikannya ke Board.
+
+## Co-author commit
+
+Hook repo menambahkan akun GitHub `Amerta1090` sebagai co-author setiap kali Git membuat pesan commit. Aktifkan sekali pada setiap clone melalui `git config --local core.hooksPath .githooks`. Untuk memeriksa atribusi commit terbaru, jalankan `git log -1 --format=%B`.

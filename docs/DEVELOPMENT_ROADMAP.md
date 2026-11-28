@@ -6,7 +6,7 @@ Roadmap ini menyimpan status resmi. [prompt.md](../prompt.md) adalah satu-satuny
 | --- | --- | --- | --- |
 | [0](../prompts/sprint-00.md) | Riset, blueprint dan execution gate | Dasar P01–P08 | COMPLETE |
 | [1](../prompts/sprint-01.md) | Setup, shell, tema dan fondasi SQLite | P06, P07 | COMPLETE |
-| [2](../prompts/sprint-02.md) | Quick Add, daftar, CRUD, catatan dan Sampah | P01 | NOT STARTED |
+| [2](../prompts/sprint-02.md) | Quick Add, daftar, CRUD, catatan dan Sampah | P01 | COMPLETE |
 | [3](../prompts/sprint-03.md) | Kanban, detail, drag/drop dan histori penyelesaian | P02 | NOT STARTED |
 | [4](../prompts/sprint-04.md) | Pencarian, filter, sort dan ringkasan operasional | P03, P08 | NOT STARTED |
 | [5](../prompts/sprint-05.md) | Kandidat periode, laporan HRD dan ekspor | P04 | NOT STARTED |

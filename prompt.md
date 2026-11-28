@@ -4,8 +4,8 @@ Entry point pengembangan IT Workboard. Pakai file ini saat pengguna menulis **Ke
 
 ## Posisi
 
-- Sprint terakhir COMPLETE: [Sprint 1](prompts/sprint-01.md), setup, shell Windows dan fondasi SQLite.
-- Sprint berikutnya: [Sprint 2](prompts/sprint-02.md), Quick Add dan CRUD. Status NOT STARTED.
+- Sprint terakhir COMPLETE: [Sprint 2](prompts/sprint-02.md), Quick Add, editor, catatan progres dan Sampah.
+- Sprint berikutnya: [Sprint 3](prompts/sprint-03.md), Kanban, detail dan status. Status NOT STARTED.
 - SDK 10.0.404 dipin di `global.json`. Gunakan SDK portabel di `.tools/dotnet` jika tersedia atau SDK global yang sama. [Perintah build dan regresi shell](README.md)
 
 ## Prosedur tiap sesi pengembangan
@@ -19,5 +19,7 @@ Entry point pengembangan IT Workboard. Pakai file ini saat pengguna menulis **Ke
 7. Perbarui dokumen yang terdampak, [CHANGELOG](CHANGELOG.md), status roadmap, dan bagian Posisi di file ini. Jika COMPLETE, tunjuk sprint berikutnya. Jika belum, tunjuk sprint yang sama dan kondisi lanjut. Akhiri sesi tanpa memulai sprint berikutnya.
 
 Ringkasan akhir memuat sprint yang dikerjakan, fitur hasil, hasil pengujian, dokumen yang diubah, status proyek dan langkah berikutnya. Jangan mengklaim release selesai sampai seluruh roadmap COMPLETE, termasuk acceptance paket Windows offline dan verifikasi backup/restore. Setelah rilis benar-benar terverifikasi, gunakan kalimat persis yang disyaratkan pada [Sprint 8](prompts/sprint-08.md).
+
+Setiap commit baru proyek sampai rilis mencantumkan `Co-authored-by: Amerta1090 <125855921+Amerta1090@users.noreply.github.com>`. Aktifkan hook repo melalui `git config --local core.hooksPath .githooks` pada clone baru, dan periksa trailer commit sebelum melaporkan atau melakukan push.
 
 Batas produk dan aturan domain ada di [PRD](docs/PRD.md). Arsitektur, rancangan UI dan peta dokumen ada di [README](README.md).

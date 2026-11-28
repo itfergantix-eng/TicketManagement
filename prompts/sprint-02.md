@@ -32,4 +32,9 @@ Tambahkan cara capture/edit/Sampah pada README, catat constraint yang berubah, u
 
 ## Bukti
 
-Diisi saat pelaksanaan.
+28 November 2026 — **COMPLETE**, Windows 11 25H2 x64.
+
+- Restore terkunci dan build Release lulus dengan SDK 10.0.404, tanpa warning atau error. `dotnet test -c Release --no-build` lulus 37 tes, terdiri dari 17 Core dan 20 Storage. Tes mencakup validasi, benturan ID, pembukaan ulang SQLite, metadata dan catatan, serta rollback bila penulisan tiket, event atau catatan gagal. Tes startup, migrasi dan lock Sprint 1 tetap lulus.
+- Smoke test WPF menggunakan dua proses dan root temporer yang sama. Quick Add membuka dialog dengan fokus pada judul, memvalidasi input kosong, menjaga draf saat SQLite menolak tulis, dan memilih tiket di Board setelah tersimpan. Editor memvalidasi tanggal, menjaga draf saat simpan gagal, dan menambah catatan bertanggal. Konfirmasi pindah ke Sampah, pemulihan dengan ID yang sama, dan persistensi tiket, catatan, serta tema setelah restart terverifikasi.
+- Ctrl+N, Ctrl+S dan shortcut navigasi diuji lewat binding WPF. Enter dan Escape diperiksa melalui perilaku tombol default dan cancel, termasuk konfirmasi pembuangan draf. Smoke test dijalankan secara programatis.
+- Skema tetap versi 1. [README](../README.md) memuat alur penggunaan dan pengaturan hook co-author. Hook aktif di repo ini dan dua eksekusi pada pesan yang sama menghasilkan satu trailer. Execution gate menunjuk [Sprint 3](sprint-03.md).

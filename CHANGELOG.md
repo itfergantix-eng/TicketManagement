@@ -2,6 +2,13 @@
 
 ## Belum dirilis
 
+### Sprint 2 — 2026-11-28
+
+- Menambahkan Quick Add melalui Ctrl+N, daftar tiket, editor detail, dan catatan progres bertanggal.
+- Menambahkan penghapusan lunak dengan konfirmasi serta pemulihan dari Sampah.
+- Menambahkan validasi field, retry benturan ID, serta tes persistensi dan rollback SQLite.
+- Menyimpan konfigurasi hook Git repo untuk atribusi co-author Amerta1090.
+
 ### Sprint 1 — 2026-11-28
 
 - Menambahkan solution Windows x64 dengan SDK .NET yang dipin, NuGet resmi dan package lock.

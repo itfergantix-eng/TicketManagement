@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+
+git interpret-trailers --in-place --if-exists addIfDifferent --if-missing add \
+  --trailer 'Co-authored-by: Amerta1090 <125855921+Amerta1090@users.noreply.github.com>' -- "$1"

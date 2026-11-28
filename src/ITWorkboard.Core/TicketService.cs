@@ -1,0 +1,115 @@
+using System.Globalization;
+using System.Security.Cryptography;
+
+namespace ITWorkboard.Core;
+
+public sealed class TicketInputException(string field, string message) : Exception(message)
+{
+    public string Field { get; } = field;
+}
+
+public sealed class TicketService(ITicketStore store, TimeProvider clock, Func<string>? generateId = null)
+{
+    public IReadOnlyList<TicketSummary> List(bool trashed) => store.ListTickets(trashed);
+
+    public TicketDetail Open(string id) => store.ReadTicket(id)
+        ?? throw new InvalidOperationException("Tiket sudah berada di Sampah atau tidak tersedia.");
+
+    public TicketSummary Create(string title)
+    {
+        title = CleanTitle(title);
+        var now = Now();
+        for (var attempt = 0; attempt < 8; attempt++)
+        {
+            var id = generateId?.Invoke() ?? "IT-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(6));
+            var ticket = new TicketSummary(id, title, "TODO", TicketPriority.Normal, now, now);
+            if (store.TryInsertTicket(ticket))
+            {
+                return ticket;
+            }
+        }
+
+        throw new InvalidOperationException("ID tiket belum dapat dibuat. Coba simpan lagi.");
+    }
+
+    public TicketSummary Save(string id, TicketFields fields) => store.UpdateTicket(id, Validate(fields), Now())
+        ?? throw new InvalidOperationException("Tiket sudah berada di Sampah atau tidak tersedia.");
+
+    public ProgressNote AddNote(string id, string body)
+    {
+        body = Clean(body, 16_000, nameof(ProgressNote.Body), "Catatan");
+        if (body.Length == 0)
+        {
+            throw new TicketInputException(nameof(ProgressNote.Body), "Isi catatan sebelum menambahkan.");
+        }
+
+        var note = new ProgressNote(Guid.NewGuid().ToString("D"), body, Now());
+        if (!store.AppendNote(id, note))
+        {
+            throw new InvalidOperationException("Tiket sudah berada di Sampah atau tidak tersedia.");
+        }
+
+        return note;
+    }
+
+    public TicketSummary MoveToTrash(string id) => ChangeTrash(id, true);
+
+    public TicketSummary Restore(string id) => ChangeTrash(id, false);
+
+    private TicketSummary ChangeTrash(string id, bool trashed) => store.SetTrashed(id, trashed, Now())
+        ?? throw new InvalidOperationException("Keadaan tiket sudah berubah. Buka kembali daftar tiket.");
+
+    private DateTimeOffset Now() => DateTimeOffset.FromUnixTimeMilliseconds(clock.GetUtcNow().ToUnixTimeMilliseconds());
+
+    internal static TicketFields Validate(TicketFields fields)
+    {
+        var date = fields.DueDate.Trim();
+        if (date.Length > 0 && !DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out _))
+        {
+            throw new TicketInputException(nameof(fields.DueDate), "Gunakan tanggal yang valid dengan format YYYY-MM-DD.");
+        }
+
+        if (!Enum.IsDefined(fields.Priority))
+        {
+            throw new TicketInputException(nameof(fields.Priority), "Pilih prioritas yang tersedia.");
+        }
+
+        return fields with
+        {
+            Title = CleanTitle(fields.Title), DueDate = date,
+            Requester = Clean(fields.Requester, 120, nameof(fields.Requester), "Peminta"),
+            Department = Clean(fields.Department, 120, nameof(fields.Department), "Departemen"),
+            Category = Clean(fields.Category, 120, nameof(fields.Category), "Kategori atau proyek"),
+            Description = Clean(fields.Description, 16_000, nameof(fields.Description), "Deskripsi"),
+            KnownFacts = Clean(fields.KnownFacts, 16_000, nameof(fields.KnownFacts), "Fakta diketahui"),
+            Blockers = Clean(fields.Blockers, 16_000, nameof(fields.Blockers), "Kendala"),
+            ExpectedOutcome = Clean(fields.ExpectedOutcome, 16_000, nameof(fields.ExpectedOutcome), "Hasil diharapkan"),
+            HrdIssue = Clean(fields.HrdIssue, 16_000, nameof(fields.HrdIssue), "Ringkasan masalah"),
+            HrdAction = Clean(fields.HrdAction, 16_000, nameof(fields.HrdAction), "Tindakan"),
+            Resolution = Clean(fields.Resolution, 16_000, nameof(fields.Resolution), "Resolusi")
+        };
+    }
+
+    private static string CleanTitle(string title)
+    {
+        title = Clean(title, 160, nameof(TicketFields.Title), "Judul");
+        if (title.Length == 0 || title.Contains('\r') || title.Contains('\n'))
+        {
+            throw new TicketInputException(nameof(TicketFields.Title), "Isi judul tiket dalam satu baris.");
+        }
+
+        return title;
+    }
+
+    private static string Clean(string value, int maximum, string field, string label)
+    {
+        value = value.Trim();
+        if (value.Length > maximum || value.Contains('\0'))
+        {
+            throw new TicketInputException(field, $"{label} maksimal {maximum:N0} karakter dan harus berupa teks valid.");
+        }
+
+        return value;
+    }
+}

@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -26,6 +27,25 @@ internal sealed partial class ShellViewModel(
     private WorkboardDatabase? database;
     private WorkspaceLease? lease;
     private AppearanceMode savedAppearance;
+
+    public TicketService? TicketService { get; private set; }
+    public ObservableCollection<TicketSummary> ActiveTickets { get; } = [];
+    public ObservableCollection<TicketSummary> TrashedTickets { get; } = [];
+
+    [ObservableProperty]
+    public partial TicketSummary? SelectedTicket { get; set; }
+
+    [ObservableProperty]
+    public partial TicketSummary? SelectedTrash { get; set; }
+
+    [ObservableProperty]
+    public partial string TicketFeedback { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string TrashFeedback { get; set; } = "";
+
+    [ObservableProperty]
+    public partial bool IsTicketBusy { get; set; }
 
     public IReadOnlyList<NavigationOption> Navigation { get; } =
     [
@@ -120,7 +140,11 @@ internal sealed partial class ShellViewModel(
                 return;
             }
 
-            (lease, database, savedAppearance) = opened.Value;
+            var workspace = opened;
+            (lease, database, savedAppearance) = (workspace.Lease, workspace.Database, workspace.Appearance);
+            TicketService = workspace.Tickets;
+            foreach (var ticket in workspace.Active) ActiveTickets.Add(ticket);
+            foreach (var ticket in workspace.Trashed) TrashedTickets.Add(ticket);
             Appearance = savedAppearance;
             applyAppearance(savedAppearance);
             IsReady = true;
@@ -147,8 +171,10 @@ internal sealed partial class ShellViewModel(
         }
     }
 
-    private static (WorkspaceLease Lease, WorkboardDatabase Database, AppearanceMode Appearance)?
-        OpenWorkspace(WorkspacePaths paths)
+    private sealed record OpenedWorkspace(WorkspaceLease Lease, WorkboardDatabase Database, AppearanceMode Appearance,
+        TicketService Tickets, IReadOnlyList<TicketSummary> Active, IReadOnlyList<TicketSummary> Trashed);
+
+    private static OpenedWorkspace? OpenWorkspace(WorkspacePaths paths)
     {
         var acquired = WorkspaceLease.TryAcquire(paths);
         if (acquired is null)
@@ -160,7 +186,8 @@ internal sealed partial class ShellViewModel(
         {
             var opened = new WorkboardDatabase(paths);
             opened.Initialize();
-            return (acquired, opened, opened.ReadAppearance());
+            var tickets = new TicketService(opened, TimeProvider.System);
+            return new OpenedWorkspace(acquired, opened, opened.ReadAppearance(), tickets, tickets.List(false), tickets.List(true));
         }
         catch
         {
@@ -202,4 +229,31 @@ internal sealed partial class ShellViewModel(
     }
 
     public void Dispose() => lease?.Dispose();
+
+    public void UpdateTicketLists(TicketSummary summary)
+    {
+        var active = ActiveTickets.FirstOrDefault(ticket => ticket.Id == summary.Id);
+        var trash = TrashedTickets.FirstOrDefault(ticket => ticket.Id == summary.Id);
+        if (active is not null) ActiveTickets.Remove(active);
+        if (trash is not null) TrashedTickets.Remove(trash);
+
+        var isTrashed = summary.DeletedAt.HasValue;
+        var list = isTrashed ? TrashedTickets : ActiveTickets;
+        var time = summary.DeletedAt ?? summary.UpdatedAt;
+        var index = 0;
+        while (index < list.Count)
+        {
+            var existing = list[index];
+            var existingTime = existing.DeletedAt ?? existing.UpdatedAt;
+            if (existingTime < time || (existingTime == time && string.CompareOrdinal(existing.Id, summary.Id) > 0))
+            {
+                break;
+            }
+
+            index++;
+        }
+
+        list.Insert(index, summary);
+        if (!isTrashed) SelectedTicket = summary;
+    }
 }
