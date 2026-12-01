@@ -7,9 +7,10 @@ public enum ReportFormat { Text, Markdown, Csv }
 
 public sealed record CompletionCandidate(long EventId, string TicketId, DateTimeOffset CompletedAt, string CurrentStatus,
     string Title, string Requester, string Department, string Category, TicketPriority Priority,
-    string Issue, string Action, string Resolution)
+    string Issue, string Action, string Resolution, DateOnly? HistoricalDate = null)
 {
     public bool Reopened => CurrentStatus != TicketStatuses.Done;
+    public DateOnly CompletionDate(ReportPeriod period) => HistoricalDate ?? period.LocalDate(CompletedAt);
 }
 
 public sealed record ReportFilter(string Category = "", string Department = "", TicketPriority? Priority = null)
@@ -53,7 +54,7 @@ public static class ReportFormatter
         {
             builder.Append(Line);
             if (markdown) builder.Append("## ");
-            builder.Append(period.LocalDate(item.CompletedAt).ToString("d MMMM", Indonesian))
+            builder.Append(item.CompletionDate(period).ToString("d MMMM", Indonesian))
                 .Append(" — ").Append(NarrativeValue(item.Title, markdown)).Append(Line);
             if (includeIdentity)
             {
@@ -90,7 +91,7 @@ public static class ReportFormatter
         {
             string[] cells =
             [
-                item.TicketId, period.LocalDate(item.CompletedAt).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                item.TicketId, item.CompletionDate(period).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 item.Title, OrMissing(item.Issue), OrMissing(item.Action), OrMissing(item.Resolution)
             ];
             Add(includeIdentity ? [.. cells, item.Requester, item.Department] : cells);

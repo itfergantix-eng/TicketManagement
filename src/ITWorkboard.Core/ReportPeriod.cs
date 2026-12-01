@@ -36,6 +36,8 @@ public sealed record ReportPeriod(DateOnly Start, DateOnly End, ReportPreset Pre
 
     public DateOnly LocalDate(DateTimeOffset instant) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, Zone).DateTime);
 
+    public DateTimeOffset StartOfDay(DateOnly date) => UtcBoundary(date, Zone);
+
     public string DisplayRange()
     {
         if (Start == End) return End.ToString("d MMMM yyyy", Indonesian);

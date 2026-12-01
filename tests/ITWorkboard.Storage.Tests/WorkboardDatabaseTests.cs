@@ -13,19 +13,20 @@ public sealed class WorkboardDatabaseTests : IDisposable
     [Fact]
     public void InitializeCreatesStrictTablesAndIsIdempotent()
     {
-        var db = CreateVersionOne();
+        var db = new WorkboardDatabase(Paths);
+        db.Initialize();
         Assert.Equal(AppearanceMode.System, db.ReadAppearance());
         db.SaveAppearance(AppearanceMode.Dark);
 
         var restarted = new WorkboardDatabase(Paths);
         restarted.Initialize();
         using var connection = OpenLive();
-        Assert.Equal(1L, Scalar(connection, "PRAGMA user_version;"));
+        Assert.Equal(2L, Scalar(connection, "PRAGMA user_version;"));
         Assert.Equal("wal", Scalar(connection, "PRAGMA journal_mode;"));
         Assert.Equal("ok", Scalar(connection, "PRAGMA integrity_check;"));
         Assert.Equal(1L, Scalar(connection, "PRAGMA foreign_keys;"));
         Assert.Equal(2L, Scalar(connection, "PRAGMA synchronous;"));
-        Assert.Equal(5L, Scalar(connection, "SELECT count(*) FROM pragma_table_list WHERE strict = 1;"));
+        Assert.Equal(6L, Scalar(connection, "SELECT count(*) FROM pragma_table_list WHERE strict = 1;"));
         Assert.False(Directory.Exists(Paths.Backups));
         Assert.Equal(AppearanceMode.Dark, restarted.ReadAppearance());
     }
@@ -61,6 +62,7 @@ public sealed class WorkboardDatabaseTests : IDisposable
         using var walWriter = OpenLive();
         Scalar(walWriter, """
             INSERT INTO Tickets (id, title, created_at, updated_at) VALUES ('IT-ABCDEF123456', 'Printer', 0, 0);
+            INSERT INTO TicketEvents (ticket_id,kind,to_status,occurred_at) VALUES ('IT-ABCDEF123456','CREATE','TODO',0);
             """);
         Assert.True(File.Exists(Paths.Database + "-wal"));
 
@@ -78,6 +80,26 @@ public sealed class WorkboardDatabaseTests : IDisposable
         Assert.Equal("Light", Scalar(backup, "SELECT value FROM Settings WHERE key = 'theme';"));
         Assert.Equal(AppearanceMode.Light, updated.ReadAppearance());
         Assert.Equal("", Scalar(live, "SELECT sample FROM Tickets;"));
+    }
+
+    [Fact]
+    public void VersionOneCanUpgradeAndRestoreIntoVersionTwo()
+    {
+        var versionOne = CreateVersionOne();
+        var service = new TicketService(versionOne, TimeProvider.System);
+        var original = service.Create("Data dari versi satu");
+        service.ChangeStatus(original.Id, TicketStatuses.Done);
+        var current = new WorkboardDatabase(Paths);
+        current.Initialize();
+        Assert.Equal(original.Id, Assert.Single(current.ListTickets(false)).Id);
+        Assert.Empty(current.ImportedNotepadEntries());
+
+        var backup = Assert.Single(Directory.GetFiles(Paths.Backups, "pre-migration-v1-*.db"));
+        using var preview = current.PreviewRestore(backup, json: false);
+        Assert.Equal(1, preview.Info.Tickets);
+        Assert.Empty(new WorkboardDatabase(preview.Staged).ImportedNotepadEntries());
+        current.Restore(preview);
+        Assert.Equal(TicketStatuses.Done, Assert.Single(current.ListTickets(false)).Status);
     }
 
     [Fact]
@@ -180,7 +202,7 @@ public sealed class WorkboardDatabaseTests : IDisposable
 
     private WorkboardDatabase CreateVersionOne()
     {
-        var db = new WorkboardDatabase(Paths);
+        var db = new WorkboardDatabase(Paths, []);
         db.Initialize();
         return db;
     }

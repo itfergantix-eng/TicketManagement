@@ -1,0 +1,22 @@
+<Window x:Class="ITWorkboard.App.CompletionDateWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Tanggal selesai catatan Notepad" Width="480" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Language="id-ID"
+        FontFamily="{StaticResource InterfaceFont}" FontSize="14"
+        Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}">
+    <StackPanel Margin="24">
+        <Label Content="_Tiket" Target="{Binding ElementName=TicketPicker}" Foreground="{DynamicResource TextBrush}" />
+        <ComboBox x:Name="TicketPicker" DisplayMemberPath="Label" SelectedValuePath="TicketId" MinHeight="34" />
+        <Label Content="_Tanggal selesai (YYYY-MM-DD)" Target="{Binding ElementName=DateInput}" Margin="0,8,0,0"
+               Foreground="{DynamicResource TextBrush}" />
+        <TextBox x:Name="DateInput" MaxLength="10" MinHeight="34" />
+        <TextBlock x:Name="Feedback" TextWrapping="Wrap" Foreground="{DynamicResource DangerTextBrush}"
+                   AutomationProperties.LiveSetting="Polite" Margin="0,6,0,12" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button IsCancel="True" Content="Batal" MinHeight="34" Padding="14,4" />
+            <Button IsDefault="True" Click="SaveDate" Content="Konfirmasi tanggal" MinHeight="34"
+                    Padding="14,4" Margin="8,0,0,0" />
+        </StackPanel>
+    </StackPanel>
+</Window>

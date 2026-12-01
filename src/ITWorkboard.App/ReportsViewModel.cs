@@ -11,7 +11,7 @@ internal sealed record ReportOption<T>(T Value, string Label);
 internal sealed class ReportRow(CompletionCandidate candidate, ReportPeriod period, Action selectionChanged)
     : BulkSelectionRow<CompletionCandidate>(candidate, selectionChanged)
 {
-    public string CompletedDate { get; } = period.LocalDate(candidate.CompletedAt)
+    public string CompletedDate { get; } = candidate.CompletionDate(period)
         .ToString("d MMM yyyy", CultureInfo.GetCultureInfo("id-ID"));
 }
 

@@ -70,7 +70,8 @@ public partial class MainWindow
 
     private async void ConfirmWindowClosing(object? sender, CancelEventArgs e)
     {
-        if (model.IsSavingAppearance || model.IsTicketBusy || model.IsExporting || editor?.IsBusy == true)
+        if (isMaintaining || model.IsStarting || model.IsBackingUp || model.IsSavingAppearance ||
+            model.IsTicketBusy || model.IsExporting || editor?.IsBusy == true)
         {
             e.Cancel = true;
             return;

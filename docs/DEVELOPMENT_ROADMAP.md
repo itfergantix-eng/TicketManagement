@@ -11,7 +11,7 @@ Roadmap ini menyimpan status resmi. [prompt.md](../prompt.md) adalah satu-satuny
 | [4](../prompts/sprint-04.md) | Pencarian, filter, sort dan ringkasan operasional | P03, P08 | COMPLETE |
 | [5](../prompts/sprint-05.md) | Kandidat periode, laporan HRD dan ekspor | P04 | COMPLETE |
 | [6](../prompts/sprint-06.md) | AI Handoff dan lima template | P05 | COMPLETE |
-| [7](../prompts/sprint-07.md) | Backup, restore, JSON, recovery dan migrasi catatan Notepad | P06 | NOT STARTED |
+| [7](../prompts/sprint-07.md) | Backup, restore, JSON, recovery dan migrasi catatan Notepad | P06 | IN PROGRESS |
 | [8](../prompts/sprint-08.md) | Polish, acceptance Windows, paket dan rilis | P01–P08 | NOT STARTED |
 
 Status valid adalah NOT STARTED, IN PROGRESS, BLOCKED dan COMPLETE. COMPLETE hanya jika scope dan acceptance terpenuhi, tes relevan lulus, regresi kritis tidak ditemukan, bukti audit tersedia, dan dokumentasi serta changelog diperbarui. Untuk hasil selain COMPLETE, catat bukti, sisa pekerjaan dan langkah pemulihan dalam prompt sprint dan perbarui pointer di execution gate. Jika risiko teknis dari sprint sebelumnya mencegah sprint berjalan, perbaiki penyebabnya di dalam scope perubahan yang tercatat. Jangan membuka sprint yang sudah selesai tanpa alasan teknis yang dicatat.

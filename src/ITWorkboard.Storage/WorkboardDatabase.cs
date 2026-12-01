@@ -5,22 +5,28 @@ namespace ITWorkboard.Storage;
 
 public sealed partial class WorkboardDatabase : ITicketStore
 {
-    private static readonly string[] DefaultMigrations = [LoadMigration("0001.sql")];
+    private static readonly string InitialMigration = LoadMigration("0001.sql");
+    private static readonly string[] DefaultMigrations = [InitialMigration, LoadMigration("0002.sql")];
     private readonly WorkspacePaths paths;
     private readonly IReadOnlyList<string> migrations;
+    private readonly bool standardSchema;
 
-    public WorkboardDatabase(WorkspacePaths paths) : this(paths, [])
+    public WorkboardDatabase(WorkspacePaths paths)
     {
+        this.paths = paths;
+        migrations = DefaultMigrations;
+        standardSchema = true;
     }
 
     internal WorkboardDatabase(WorkspacePaths paths, params string[] subsequentMigrations)
     {
         this.paths = paths;
-        migrations = subsequentMigrations.Length == 0 ? DefaultMigrations : [.. DefaultMigrations, .. subsequentMigrations];
+        migrations = [InitialMigration, .. subsequentMigrations];
     }
 
     public void Initialize()
     {
+        ResumeRecovery();
         Directory.CreateDirectory(paths.DataDirectory);
         var existing = new FileInfo(paths.Database);
         var hasDatabase = existing.Exists && existing.Length > 0;
@@ -36,7 +42,7 @@ public sealed partial class WorkboardDatabase : ITicketStore
         VerifyIntegrity(connection);
         if (version >= 1)
         {
-            VerifyInitialSchema(connection);
+            VerifySchema(connection, standardSchema ? version : 1);
         }
 
         if (version < migrations.Count)
@@ -54,7 +60,7 @@ public sealed partial class WorkboardDatabase : ITicketStore
             }
 
             VerifyIntegrity(connection, transaction: transaction);
-            VerifyInitialSchema(connection, transaction);
+            VerifySchema(connection, standardSchema ? migrations.Count : 1, transaction);
             transaction.Commit();
         }
 
@@ -97,32 +103,7 @@ public sealed partial class WorkboardDatabase : ITicketStore
         Directory.CreateDirectory(paths.Backups);
         var timestamp = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
         var target = Path.Combine(paths.Backups, $"pre-migration-v{version}-{timestamp}-{Guid.NewGuid():N}.db");
-        var temporary = target + ".tmp";
-        try
-        {
-            using (var backup = Open(temporary, SqliteOpenMode.ReadWriteCreate))
-            {
-                source.BackupDatabase(backup);
-                // Keep the published backup self-contained even if the source uses WAL.
-                RequireJournalMode(backup, "DELETE");
-                VerifyIntegrity(backup, full: true);
-                if (ReadVersion(backup) != version)
-                {
-                    throw new InvalidDataException("Versi salinan pra-migrasi tidak sesuai.");
-                }
-
-                if (version >= 1)
-                {
-                    VerifyInitialSchema(backup);
-                }
-            }
-
-            File.Move(temporary, target);
-        }
-        finally
-        {
-            File.Delete(temporary);
-        }
+        PublishBackup(source, target, version);
     }
 
     internal static SqliteConnection Open(string file, SqliteOpenMode mode)
@@ -192,16 +173,18 @@ public sealed partial class WorkboardDatabase : ITicketStore
         }
     }
 
-    private static void VerifyInitialSchema(SqliteConnection connection, SqliteTransaction? transaction = null)
+    private static void VerifySchema(SqliteConnection connection, int version, SqliteTransaction? transaction = null)
     {
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
             SELECT count(*) FROM pragma_table_list
             WHERE schema = 'main' AND type = 'table' AND strict = 1
-                AND name IN ('Tickets', 'ProgressNotes', 'TicketEvents', 'CompletionSnapshots', 'Settings');
+                AND (name IN ('Tickets', 'ProgressNotes', 'TicketEvents', 'CompletionSnapshots', 'Settings')
+                    OR ($version >= 2 AND name = 'NotepadImports'));
             """;
-        if (Convert.ToInt32(command.ExecuteScalar()) != 5)
+        command.Parameters.AddWithValue("$version", version);
+        if (Convert.ToInt32(command.ExecuteScalar()) != (version >= 2 ? 6 : 5))
         {
             throw new InvalidDataException("Tabel utama IT Workboard tidak lengkap. Simpan salinan folder data sebelum pemulihan.");
         }

@@ -301,6 +301,19 @@
                 <TextBox x:Name="BackupLocation" AutomationProperties.AutomationId="BackupLocation"
                          Text="{Binding BackupPath, Mode=OneWay}" IsReadOnly="True"
                          MinHeight="34" />
+                <TextBlock Text="{Binding BackupStatus}" Style="{StaticResource MutedText}" Margin="0,8,0,0" />
+                <WrapPanel Margin="0,12,0,0">
+                    <Button x:Name="ManualBackup" Content="Buat backup" Click="SaveWorkspaceBackup" MinHeight="34" Padding="12,4" Margin="0,0,6,6" />
+                    <Button x:Name="RestoreWorkspaceButton" Content="Pulihkan backup" Click="RestoreWorkspaceBackup" MinHeight="34" Padding="12,4" Margin="0,0,6,6" />
+                    <Button x:Name="JsonExport" Content="Ekspor JSON" Click="ExportWorkspaceJson" MinHeight="34" Padding="12,4" Margin="0,0,6,6" />
+                    <Button x:Name="JsonImport" Content="Pulihkan dari JSON" Click="RestoreWorkspaceJson" MinHeight="34" Padding="12,4" Margin="0,0,6,6" />
+                </WrapPanel>
+                <WrapPanel Margin="0,4,0,0">
+                    <Button x:Name="NotepadImport" Content="Impor catatan Notepad" Click="ImportNotepadFile" MinHeight="34" Padding="12,4" Margin="0,0,6,6" />
+                    <Button x:Name="ConfirmPastCompletion" Content="Tinjau tanggal selesai" Click="ReviewNotepadDates" MinHeight="34" Padding="12,4" Margin="0,0,6,6" />
+                </WrapPanel>
+                <TextBlock Text="{Binding DataFeedback, NotifyOnTargetUpdated=True}" TargetUpdated="LiveFeedbackChanged"
+                           AutomationProperties.LiveSetting="Polite" Style="{StaticResource MutedText}" Margin="0,8,0,0" />
                 <Border BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,1,0,0" Margin="0,24,0,20" />
                 <TextBlock Style="{StaticResource SectionHeading}" Text="Sampah" />
                 <TextBlock Text="{Binding TrashFeedback, NotifyOnTargetUpdated=True}" TargetUpdated="LiveFeedbackChanged"
@@ -461,6 +474,9 @@
             <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                 <Button Content="Coba lagi" MinHeight="34" Padding="14,4" Command="{Binding InitializeCommand}"
                         Visibility="{Binding CanRetry, Converter={StaticResource VisibleWhenTrue}}" />
+                <Button x:Name="RecoverDatabaseButton" Content="Pilih backup untuk pemulihan" MinHeight="34" Padding="14,4"
+                        Margin="8,0,0,0" Click="RecoverWorkspaceBackup"
+                        Visibility="{Binding CanRecover, Converter={StaticResource VisibleWhenTrue}}" />
                 <Button Content="Tutup" MinHeight="34" Padding="14,4" Click="CloseWorkspace"
                         Visibility="{Binding AlreadyOpen, Converter={StaticResource VisibleWhenTrue}}" />
             </StackPanel>

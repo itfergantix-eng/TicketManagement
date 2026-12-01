@@ -1,0 +1,73 @@
+<Window x:Class="ITWorkboard.App.NotepadImportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Pratinjau impor Notepad" Width="800" Height="600" MinWidth="680" MinHeight="460"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Language="id-ID"
+        FontFamily="{StaticResource InterfaceFont}" FontSize="14"
+        Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}">
+    <DockPanel Margin="20">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <TextBlock Text="Pratinjau impor Notepad" Style="{StaticResource SectionHeading}" />
+            <TextBlock Text="Tinjau teks asli dan tambahkan hanya rentang yang ingin dijadikan tiket."
+                       TextWrapping="Wrap" Style="{StaticResource MutedText}" />
+        </StackPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button IsCancel="True" Content="Batal" Padding="14,5" MinHeight="34" />
+                <Button x:Name="ImportButton" Content="Impor pilihan" Click="Approve" IsEnabled="False"
+                        Padding="14,5" Margin="8,0,0,0" MinHeight="34" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock x:Name="SelectedTotal" Style="{StaticResource MutedText}" />
+                <TextBlock x:Name="Feedback" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                           Style="{StaticResource MutedText}" />
+            </StackPanel>
+        </DockPanel>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="3*" />
+            </Grid.ColumnDefinitions>
+            <ListBox x:Name="Blocks" SelectionChanged="ShowBlock" AutomationProperties.Name="Blok catatan sumber"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" Padding="5" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <DockPanel Grid.Column="2">
+                <StackPanel DockPanel.Dock="Top">
+                    <WrapPanel>
+                        <TextBlock Text="Baris" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBox x:Name="FirstLine" AutomationProperties.Name="Baris awal" Width="54" MinHeight="30" />
+                        <TextBlock Text="–" Margin="4,0" VerticalAlignment="Center" />
+                        <TextBox x:Name="LastLine" AutomationProperties.Name="Baris akhir" Width="54" MinHeight="30" />
+                        <Button Content="Tinjau rentang" Click="ReviewRange" Margin="8,0,0,0" Padding="8,4" />
+                    </WrapPanel>
+                    <TextBlock x:Name="SourceLabel" TextWrapping="Wrap" Style="{StaticResource MutedText}" Margin="0,6,0,2" />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Label Content="_Judul tiket" Target="{Binding ElementName=TicketTitle}" Foreground="{DynamicResource TextBrush}" />
+                    <TextBox x:Name="TicketTitle" MinHeight="30" MaxLength="160" />
+                    <WrapPanel Margin="0,8,0,0">
+                        <ComboBox x:Name="TicketStatus" AutomationProperties.Name="Status tiket" Width="132" MinHeight="30" />
+                        <TextBox x:Name="DueOn" AutomationProperties.Name="Tanggal jatuh tempo YYYY-MM-DD"
+                                 Width="104" MaxLength="10" MinHeight="30" Margin="6,0,0,0" />
+                        <TextBox x:Name="CompletedOn" AutomationProperties.Name="Tanggal selesai YYYY-MM-DD"
+                                 Width="104" MaxLength="10" MinHeight="30" Margin="6,0,0,0" />
+                    </WrapPanel>
+                    <TextBlock Text="Status · Jatuh tempo · Tanggal selesai (YYYY-MM-DD)" Style="{StaticResource MutedText}" Margin="0,4,0,8" />
+                    <WrapPanel>
+                        <Button x:Name="SelectEntry" Content="Simpan pilihan" Click="AddSelection" Padding="8,4" MinHeight="30" />
+                        <Button x:Name="RemoveEntry" Content="Lepas pilihan" Click="RemoveSelection" Padding="8,4" Margin="6,0,0,0" MinHeight="30" />
+                    </WrapPanel>
+                </StackPanel>
+                <TextBox x:Name="OriginalText" AutomationProperties.Name="Teks asli rentang"
+                         IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Padding="8"
+                         VerticalScrollBarVisibility="Auto" Margin="0,4,0,4" />
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

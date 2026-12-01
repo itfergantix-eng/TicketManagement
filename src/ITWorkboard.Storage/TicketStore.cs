@@ -206,14 +206,7 @@ public sealed partial class WorkboardDatabase
         var eventId = AddEvent(command, "STATUS", previous.Status, targetStatus);
         if (targetStatus == TicketStatuses.Done)
         {
-            command.CommandText = """
-                INSERT INTO CompletionSnapshots (event_id, title, requester, department, category, priority,
-                                                 hrd_issue, hrd_action, resolution)
-                SELECT $eventId, title, requester, department, category, priority, hrd_issue, hrd_action, resolution
-                FROM Tickets WHERE id = $id;
-                """;
-            command.Parameters.AddWithValue("$eventId", eventId);
-            command.ExecuteNonQuery();
+            AddCompletionSnapshot(command, eventId);
         }
 
         transaction.Commit();
@@ -291,5 +284,17 @@ public sealed partial class WorkboardDatabase
         command.Parameters.AddWithValue("$from", from is null ? DBNull.Value : from);
         command.Parameters.AddWithValue("$to", to);
         return (long)command.ExecuteScalar()!;
+    }
+
+    private static void AddCompletionSnapshot(SqliteCommand command, long eventId)
+    {
+        command.CommandText = """
+            INSERT INTO CompletionSnapshots (event_id, title, requester, department, category, priority,
+                                             hrd_issue, hrd_action, resolution)
+            SELECT $eventId, title, requester, department, category, priority, hrd_issue, hrd_action, resolution
+            FROM Tickets WHERE id = $id;
+            """;
+        command.Parameters.AddWithValue("$eventId", eventId);
+        command.ExecuteNonQuery();
     }
 }

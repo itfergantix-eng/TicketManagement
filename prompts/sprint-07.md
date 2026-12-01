@@ -41,4 +41,12 @@ Tambahkan runbook backup, recovery dan impor Notepad ke README. Catat perubahan 
 
 ## Bukti
 
-Diisi saat pelaksanaan.
+Verifikasi 1 Desember 2026 pada Windows x64 dengan SDK .NET 10.0.404.
+
+- Build Release lulus dengan 0 warning dan 0 error. Sebanyak 110 tes otomatis lulus (52 Core dan 58 Storage). Kasus baru menguji data WAL, rotasi tujuh salinan, backup pra-migrasi, upgrade v1 ke v2, validasi dan kegagalan publikasi backup, restore SQLite/JSON, konsistensi data setelah rollback, dan penolakan JSON rusak, duplikat, atau oversize.
+- Injeksi kegagalan di tiga titik recovery (sesudah marker, sesudah karantina, sesudah pemasangan) lalu restart berhasil memulihkan database sambil mempertahankan database rusak dan sidecar. Staging yang hilang mengembalikan data lama tanpa membuat database kosong.
+- Impor sintetis menguji teks multiline, koreksi batas dan judul, pemilihan, duplikat sesudah nomor baris berubah, backup pra-impor, rollback batch, dan tanggal DONE historis yang dikonfirmasi. Round-trip JSON mempertahankan metadata impor. Regresi WPF Laporan HRD dan AI Handoff lulus pada skema v2.
+- Smoke WPF menjalankan dialog Simpan untuk backup serta pratinjau dan konfirmasi restore pada dataset sintetis. Tes konfirmasi menyuplai path yang sudah dipilih karena otomasi pengisian dialog Buka belum berhasil menyelesaikan pemilihan.
+- Dry run WPF atas sumber `todo.txt` aktual membaca 452 baris dan menampilkan 281 blok, terdiri dari 171 calon tiket, 90 perlu ditinjau, dan 20 informasi. Pratinjau dimulai tanpa pilihan. Setelah dibatalkan, hash file sumber sama dan workspace uji tidak menerima tiket atau metadata impor. Isi catatan tetap lokal.
+
+Sprint 7 tetap IN PROGRESS sampai operator meninjau dan menyetujui pilihan dari pratinjau aktual. Workspace utama belum menerima impor. Setelah peninjauan, simpan bukti hasil tanpa menyalin isi catatan ke Git.

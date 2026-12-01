@@ -27,6 +27,10 @@ internal sealed partial class ShellViewModel(
     private WorkboardDatabase? database;
     private WorkspaceLease? lease;
     private AppearanceMode savedAppearance;
+    private int backupTasks;
+    public bool IsBackingUp => backupTasks > 0;
+    public WorkboardDatabase? Database => database;
+    public WorkspacePaths ResolvePaths() => WorkspacePaths.Resolve(args, localAppData);
 
     public TicketService? TicketService { get; private set; }
     public ObservableCollection<TicketSummary> ActiveTickets { get; } = [];
@@ -108,6 +112,12 @@ internal sealed partial class ShellViewModel(
     public partial string BackupPath { get; set; } = "";
 
     [ObservableProperty]
+    public partial string BackupStatus { get; set; } = "Belum ada backup terverifikasi.";
+
+    [ObservableProperty]
+    public partial string DataFeedback { get; set; } = "";
+
+    [ObservableProperty]
     public partial AppearanceMode Appearance { get; set; }
 
     [ObservableProperty]
@@ -134,6 +144,7 @@ internal sealed partial class ShellViewModel(
         }
 
         CanRetry = false;
+        CanRecover = false;
         AlreadyOpen = false;
         IsStarting = true;
         StartupHeading = "Menyiapkan workspace";
@@ -141,7 +152,7 @@ internal sealed partial class ShellViewModel(
 
         try
         {
-            var paths = WorkspacePaths.Resolve(args, localAppData);
+            var paths = ResolvePaths();
             DatabasePath = paths.Database;
             BackupPath = paths.Backups;
             var opened = await Task.Run(() => OpenWorkspace(paths));
@@ -162,6 +173,7 @@ internal sealed partial class ShellViewModel(
             applyAppearance(savedAppearance);
             IsReady = true;
             await Board.Refresh();
+            await RefreshBackup(afterMutation: false);
         }
         catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException
             or SqliteException or InvalidDataException)
@@ -178,11 +190,64 @@ internal sealed partial class ShellViewModel(
                 _ => "Lokasi data tidak dapat diakses. Periksa izin dan ruang tersedia, lalu coba lagi."
             };
             CanRetry = error is not ArgumentException;
+            CanRecover = CanRetry && (error is InvalidDataException || error is SqliteException { SqliteErrorCode: 11 or 26 or 1 });
         }
         finally
         {
             IsStarting = false;
         }
+    }
+
+    [ObservableProperty]
+    public partial bool CanRecover { get; set; }
+
+    public async Task RefreshBackup(bool afterMutation)
+    {
+        if (database is not { } opened) return;
+        backupTasks++;
+        try
+        {
+            var savedAt = await Task.Run(() =>
+            {
+                opened.BackupIfDue(DateTimeOffset.Now, afterMutation);
+                return opened.LastBackup();
+            });
+            BackupStatus = savedAt is { } timestamp
+                ? $"Backup terakhir {timestamp.LocalDateTime:g}." : "Belum ada backup terverifikasi.";
+        }
+        catch (Exception error) when (TicketUiErrors.IsStorageFailure(error) || error is InvalidDataException)
+        {
+            BackupStatus = "Backup otomatis gagal. Periksa ruang dan akses folder backup.";
+        }
+        finally
+        {
+            backupTasks--;
+        }
+    }
+
+    public async Task ReloadData(bool afterMutation)
+    {
+        if (database is not { } opened || TicketService is not { } tickets) return;
+        var current = await Task.Run(() => (Active: tickets.List(false), Trash: tickets.List(true), Theme: opened.ReadAppearance()));
+        SelectedTicket = null;
+        SelectedTrash = null;
+        ActiveTickets.Clear();
+        TrashedTickets.Clear();
+        foreach (var ticket in current.Active) ActiveTickets.Add(ticket);
+        foreach (var ticket in current.Trash) TrashedTickets.Add(ticket);
+        savedAppearance = current.Theme;
+        Appearance = savedAppearance;
+        applyAppearance(savedAppearance);
+        reports?.InvalidateData();
+        handoff?.InvalidateData();
+        await Board.Refresh();
+        await RefreshBackup(afterMutation);
+    }
+
+    public Task RefreshCompletionDates()
+    {
+        reports?.InvalidateData();
+        return RefreshBackup(afterMutation: true);
     }
 
     private sealed record OpenedWorkspace(WorkspaceLease Lease, WorkboardDatabase Database, AppearanceMode Appearance,
@@ -229,6 +294,7 @@ internal sealed partial class ShellViewModel(
             savedAppearance = value;
             applyAppearance(value);
             AppearanceFeedback = "Tema disimpan.";
+            await RefreshBackup(afterMutation: true);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or SqliteException)
         {
@@ -270,7 +336,7 @@ internal sealed partial class ShellViewModel(
         lease?.Dispose();
     }
 
-    public Task UpdateTicketLists(TicketSummary summary)
+    public async Task UpdateTicketLists(TicketSummary summary)
     {
         var active = ActiveTickets.FirstOrDefault(ticket => ticket.Id == summary.Id);
         var trash = TrashedTickets.FirstOrDefault(ticket => ticket.Id == summary.Id);
@@ -305,6 +371,6 @@ internal sealed partial class ShellViewModel(
 
         list.Insert(index, summary);
         if (!isTrashed) SelectedTicket = summary;
-        return Board.Refresh();
+        await Task.WhenAll(Board.Refresh(), RefreshBackup(afterMutation: true));
     }
 }

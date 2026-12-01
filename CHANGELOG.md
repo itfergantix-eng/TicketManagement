@@ -2,6 +2,12 @@
 
 ## Belum dirilis
 
+### Sprint 7 — 2026-12-01
+
+- Menambahkan backup SQLite harian dan manual terverifikasi, rotasi tujuh hari, restore transaksional, ekspor dan restore JSON, serta pemulihan database rusak dengan karantina.
+- Menambahkan pratinjau impor Notepad dengan pemilihan dan koreksi rentang, backup pra-impor, deteksi blok duplikat, dan penambahan tiket atomik.
+- Menyimpan metadata impor pada skema SQLite versi 2 dan memakai tanggal historis yang dikonfirmasi pada laporan.
+
 ### Sprint 6 — 2026-12-01
 
 - Menambahkan AI Handoff dengan filter, pilihan tiket aktif, lima template, dan pratinjau Markdown yang dapat dibuat offline.

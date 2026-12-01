@@ -110,6 +110,21 @@ Hasil yang diharapkan — Halaman uji tercetak.
 ```
 ````
 
+## Backup, restore, dan recovery
+
+- Buka **Pengaturan → Lokasi data** untuk melihat folder backup dan status terakhir. Aplikasi menyimpan hingga tujuh backup harian terverifikasi. Gunakan **Buat backup** untuk menyimpan salinan SQLite `.db` ke lokasi pilihan. Backup manual dan backup penjagaan sebelum migrasi, restore, atau impor berada di luar rotasi harian.
+- Gunakan **Pulihkan backup** atau **Pulihkan dari JSON**, lalu periksa jumlah tiket, jumlah catatan, dan waktu salinan. Konfirmasi untuk mengganti isi workspace. Salinan data lama dibuat di folder backup sebelum penggantian.
+- Jika database rusak dan workspace gagal dibuka, pilih **Pilih backup untuk pemulihan** pada layar startup. Setelah konfirmasi, data lama beserta file pendamping SQLite tersimpan dalam folder `quarantine-…` di root workspace. Jika proses terhenti, buka kembali aplikasi atau klik **Coba lagi**. Pertahankan folder karantina dan file `recovery.pending` selama pemulihan.
+- **Ekspor JSON** menyimpan seluruh workspace dalam kontrak versi 1. Batas ekspor dan impor JSON adalah 50 MiB. Untuk workspace yang lebih besar, gunakan backup SQLite. Jika versi database belum didukung, gunakan versi IT Workboard yang sesuai.
+
+## Migrasi catatan Notepad
+
+1. Buka **Pengaturan → Impor catatan Notepad**, pilih `todo.txt` dari folder Documents, lalu tinjau calon tiket, blok yang perlu keputusan, dan bagian informasi. Daftar dimulai tanpa pilihan.
+2. Klik blok untuk melihat teks asli. Ubah nomor awal dan akhir lalu klik **Tinjau rentang** jika satu tiket perlu mencakup beberapa blok atau hanya sebagian blok.
+3. Isi judul dan status, lalu masukkan tanggal dalam format `YYYY-MM-DD` jika maknanya jelas. Tekan **Simpan pilihan** untuk tiap tiket. Rentang yang pernah diimpor ditandai jika teksnya masih sama, termasuk bila nomor baris berubah.
+4. Klik **Impor pilihan** setelah memeriksa jumlah dan konfirmasikan. Aplikasi membuat backup pra-impor, lalu menambahkan tiket terpilih ke workspace dalam satu transaksi. File catatan tetap utuh.
+5. Tiket DONE tanpa tanggal selesai tersedia di Board. Buka **Tinjau tanggal selesai** di Pengaturan untuk mencatat tanggal historis saat sudah diketahui. Penyelesaian tersebut masuk ke laporan periode yang sesuai setelah tanggal dicatat.
+
 ## Co-author commit
 
 Hook repo menambahkan akun GitHub `Amerta1090` sebagai co-author setiap kali Git membuat pesan commit. Aktifkan sekali pada setiap clone melalui `git config --local core.hooksPath .githooks`. Untuk memeriksa atribusi commit terbaru, jalankan `git log -1 --format=%B`.
