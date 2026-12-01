@@ -2,6 +2,12 @@
 
 ## Belum dirilis
 
+### Sprint 5 — 2026-11-28
+
+- Menambahkan laporan HRD mingguan, bulanan, dan rentang kustom dari snapshot penyelesaian.
+- Menambahkan filter, pilihan individual dan bulk, serta pratinjau teks, Markdown, dan CSV dengan identitas yang perlu diaktifkan.
+- Menambahkan copy clipboard dan ekspor file atomik. Data yang berubah memerlukan pemuatan ulang sebelum keluaran tersedia.
+
 ### Sprint 4 — 2026-11-28
 
 - Menambahkan pencarian Board melalui Ctrl+F, termasuk pencarian Unicode pada deskripsi dan catatan progres.

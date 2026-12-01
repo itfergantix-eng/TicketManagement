@@ -37,6 +37,10 @@ internal sealed partial class ShellViewModel(
     private BoardSearchViewModel? board;
     public BoardSearchViewModel Board => board ??= new BoardSearchViewModel(ActiveTickets, QueryBoard,
         ApplyBoardResult, TimeProvider.System);
+    private ReportsViewModel? reports;
+    public ReportsViewModel Reports => reports ??= new ReportsViewModel(TimeProvider.System,
+        (period, token) => database?.ListReportCandidates(period, token) ?? []);
+    public bool IsExportingReport => reports?.IsExporting == true;
 
     [ObservableProperty]
     public partial TicketSummary? SelectedTicket { get; set; }
@@ -258,6 +262,7 @@ internal sealed partial class ShellViewModel(
     public void Dispose()
     {
         board?.Dispose();
+        reports?.Dispose();
         lease?.Dispose();
     }
 
@@ -265,6 +270,11 @@ internal sealed partial class ShellViewModel(
     {
         var active = ActiveTickets.FirstOrDefault(ticket => ticket.Id == summary.Id);
         var trash = TrashedTickets.FirstOrDefault(ticket => ticket.Id == summary.Id);
+        if ((active is not null && (active.Status != summary.Status || summary.DeletedAt.HasValue))
+            || (trash is not null && !summary.DeletedAt.HasValue))
+        {
+            reports?.InvalidateData();
+        }
         if (active is not null) ActiveTickets.Remove(active);
         if (trash is not null) TrashedTickets.Remove(trash);
 

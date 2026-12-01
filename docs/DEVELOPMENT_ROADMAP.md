@@ -9,7 +9,7 @@ Roadmap ini menyimpan status resmi. [prompt.md](../prompt.md) adalah satu-satuny
 | [2](../prompts/sprint-02.md) | Quick Add, daftar, CRUD, catatan dan Sampah | P01 | COMPLETE |
 | [3](../prompts/sprint-03.md) | Kanban, detail, drag/drop dan histori penyelesaian | P02 | COMPLETE |
 | [4](../prompts/sprint-04.md) | Pencarian, filter, sort dan ringkasan operasional | P03, P08 | COMPLETE |
-| [5](../prompts/sprint-05.md) | Kandidat periode, laporan HRD dan ekspor | P04 | NOT STARTED |
+| [5](../prompts/sprint-05.md) | Kandidat periode, laporan HRD dan ekspor | P04 | COMPLETE |
 | [6](../prompts/sprint-06.md) | AI Handoff dan lima template | P05 | NOT STARTED |
 | [7](../prompts/sprint-07.md) | Backup, restore, JSON, recovery dan migrasi catatan Notepad | P06 | NOT STARTED |
 | [8](../prompts/sprint-08.md) | Polish, acceptance Windows, paket dan rilis | P01–P08 | NOT STARTED |

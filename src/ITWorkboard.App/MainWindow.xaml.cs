@@ -30,6 +30,7 @@ public partial class MainWindow : Window
         calendarTimer.Tick += (_, _) =>
         {
             if (model.IsReady) model.Board.CheckCalendar();
+            if (model.IsReady && model.SelectedPage == WorkboardPage.Reports) model.Reports.CheckCalendar();
         };
         Closed += (_, _) =>
         {

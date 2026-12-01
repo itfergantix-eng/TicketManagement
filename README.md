@@ -65,6 +65,27 @@ Database utama berada di `%LOCALAPPDATA%\ITWorkboard\data\workboard.db`. Backup 
 - Klik **Aktif**, **Terlambat**, atau **DEFER** untuk mengganti penyaringan status dan keterlambatan. Kata kunci, kategori, departemen, serta prioritas tetap berlaku. Klik pintasan yang sama lagi untuk menonaktifkannya.
 - Ringkasan menghitung seluruh tiket di luar Sampah. Jumlah pada kolom mengikuti hasil pencarian dan filter. Tiket jatuh tempo hari ini dan tiket DONE berada di luar hitungan terlambat.
 
+## Laporan HRD
+
+1. Buka **Laporan** lewat navigasi atau **Ctrl+2**. Pilih minggu, bulan, atau rentang kustom dengan tanggal `YYYY-MM-DD`. Minggu dimulai Senin dan rentang kustom menyertakan kedua tanggal.
+2. Saring kategori atau proyek, departemen, atau prioritas. Centang tiket atau gunakan **Pilih semua hasil**. Penyelesaian yang berada di luar filter terlepas dari pilihan.
+3. Pilih template dan tinjau hasil. Nyalakan **Sertakan peminta dan departemen** jika kedua field tersebut boleh dibagikan.
+4. Pilih **Teks** dan klik **Salin teks** untuk clipboard. Pilih **Markdown** atau **CSV** dan klik **Ekspor file** untuk menyimpan format yang terlihat. Jika data berubah, pilih **Muat ulang** sebelum menyalin atau mengekspor.
+
+Contoh mingguan sintetis
+
+> Laporan IT Mingguan | 23–29 November 2026 | 1 pekerjaan
+>
+> 26 November — Printer ruang HR
+>
+> Masalah — Dokumen tidak keluar dari antrean.
+>
+> Tindakan — Antrean dibersihkan dan printer diuji.
+>
+> Hasil — Pencetakan kembali normal.
+
+Judul template bulanan untuk contoh yang sama adalah **Laporan IT Bulanan | 1–30 November 2026 | 1 pekerjaan**. CSV memakai UTF-8 dengan BOM agar teks Unicode terbaca saat dibuka di spreadsheet.
+
 ## Co-author commit
 
 Hook repo menambahkan akun GitHub `Amerta1090` sebagai co-author setiap kali Git membuat pesan commit. Aktifkan sekali pada setiap clone melalui `git config --local core.hooksPath .githooks`. Untuk memeriksa atribusi commit terbaru, jalankan `git log -1 --format=%B`.

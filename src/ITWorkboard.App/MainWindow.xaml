@@ -260,7 +260,7 @@
             </DockPanel>
         </DataTemplate>
         <DataTemplate x:Key="ReportsPage">
-            <TextBlock Style="{StaticResource MutedText}" Text="Belum ada penyelesaian untuk dilaporkan." />
+            <local:ReportsView DataContext="{Binding Reports}" />
         </DataTemplate>
         <DataTemplate x:Key="HandoffPage">
             <TextBlock Style="{StaticResource MutedText}" Text="Belum ada tiket aktif untuk dipilih." />

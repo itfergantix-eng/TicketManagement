@@ -32,6 +32,8 @@ Daftar bulk memakai checkbox dengan nama aksesibel, header pilih semua hasil ter
 
 Ringkasan Board menampilkan total Aktif, Terlambat, dan DEFER dari seluruh tiket di luar Sampah. Pintasan mengganti filter status dan keterlambatan, dengan kata kunci dan filter lain tetap berlaku. Jumlah kartu per kolom mengikuti hasil filter. Jika hasil baru menyembunyikan pilihan kartu, Board mengosongkan pilihan sambil mempertahankan panel detail yang sudah dibuka.
 
+Laporan mempertahankan pilihan berdasarkan ID event penyelesaian. Pembaruan data mengosongkan pratinjau dan menonaktifkan keluaran sampai pengguna memilih Muat ulang. Jika penyelesaian yang sama masih terlihat setelah pemuatan, pilihannya dipertahankan. Teks tersedia untuk clipboard, sedangkan Markdown dan CSV memakai dialog ekspor. Format CSV memiliki penanda UTF-8 BOM pada file.
+
 ## Keyboard dan aksesibilitas
 
 | Shortcut | Aksi |

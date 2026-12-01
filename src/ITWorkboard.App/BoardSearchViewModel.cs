@@ -5,7 +5,6 @@ using ITWorkboard.Core;
 
 namespace ITWorkboard.App;
 
-internal sealed record BoardChoice(string Value, string Label);
 internal sealed record BoardSortChoice(BoardSort Value, string Label);
 
 internal sealed partial class BoardSearchViewModel(
@@ -19,12 +18,11 @@ internal sealed partial class BoardSearchViewModel(
     private bool batching;
     private bool disposed;
 
-    public IReadOnlyList<BoardChoice> StatusOptions { get; } =
-        [new("", "Semua status"), .. TicketStatuses.All.Select(status => new BoardChoice(status, status))];
-    public IReadOnlyList<BoardChoice> PriorityOptions { get; } =
-        [new("", "Semua prioritas"), .. Enum.GetNames<TicketPriority>().Select(priority => new BoardChoice(priority, priority))];
-    public ObservableCollection<BoardChoice> CategoryOptions { get; } = [new("", "Semua kategori")];
-    public ObservableCollection<BoardChoice> DepartmentOptions { get; } = [new("", "Semua departemen")];
+    public IReadOnlyList<FacetChoice> StatusOptions { get; } =
+        [new("", "Semua status"), .. TicketStatuses.All.Select(status => new FacetChoice(status, status))];
+    public IReadOnlyList<FacetChoice> PriorityOptions => TicketFacetOptions.Priorities;
+    public ObservableCollection<FacetChoice> CategoryOptions { get; } = [new("", "Semua kategori")];
+    public ObservableCollection<FacetChoice> DepartmentOptions { get; } = [new("", "Semua departemen")];
     public IReadOnlyList<BoardSortChoice> SortOptions { get; } =
         [new(BoardSort.Recent, "Terbaru diperbarui"), new(BoardSort.Priority, "Prioritas"), new(BoardSort.DueDate, "Jatuh tempo")];
 
@@ -152,8 +150,8 @@ internal sealed partial class BoardSearchViewModel(
             ActiveCount = result.Active;
             OverdueCount = result.Overdue;
             DeferredCount = result.Deferred;
-            UpdateOptions(CategoryOptions, result.Categories, Category);
-            UpdateOptions(DepartmentOptions, result.Departments, Department);
+            TicketFacetOptions.Update(CategoryOptions, result.Categories, Category);
+            TicketFacetOptions.Update(DepartmentOptions, result.Departments, Department);
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested)
         {
@@ -177,32 +175,6 @@ internal sealed partial class BoardSearchViewModel(
         if (!IsSearching && lastDate != Today)
         {
             _ = Refresh();
-        }
-    }
-
-    private static void UpdateOptions(ObservableCollection<BoardChoice> options, IReadOnlyList<string> labels, string? selected)
-    {
-        var desired = labels.ToDictionary(BoardQuery.FacetKey, label => label, StringComparer.Ordinal);
-        for (var index = options.Count - 1; index >= 1; index--)
-        {
-            var option = options[index];
-            if (option.Value != selected && !desired.ContainsKey(option.Value))
-            {
-                options.RemoveAt(index);
-            }
-        }
-
-        var existing = options.Select(option => option.Value).ToHashSet(StringComparer.Ordinal);
-        foreach (var (value, label) in desired)
-        {
-            if (!existing.Add(value)) continue;
-
-            var index = 1;
-            while (index < options.Count && StringComparer.OrdinalIgnoreCase.Compare(options[index].Label, label) < 0)
-            {
-                index++;
-            }
-            options.Insert(index, new BoardChoice(value, label));
         }
     }
 
