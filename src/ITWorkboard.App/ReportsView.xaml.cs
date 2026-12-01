@@ -1,11 +1,9 @@
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using ITWorkboard.Core;
 using ITWorkboard.Storage;
-using Microsoft.Win32;
 
 namespace ITWorkboard.App;
 
@@ -22,15 +20,9 @@ public partial class ReportsView : UserControl
     {
         if (DataContext is not ReportsViewModel { Payload: { Format: ReportFormat.Text } payload } model) return;
 
-        try
-        {
-            Clipboard.SetText(payload.Content, TextDataFormat.UnicodeText);
-            model.Feedback = "Teks laporan disalin.";
-        }
-        catch (ExternalException)
-        {
-            model.Feedback = "Clipboard sedang tidak tersedia. Coba salin lagi.";
-        }
+        model.Feedback = OutputTransfer.TryCopy(payload.Content)
+            ? "Teks laporan disalin."
+            : "Clipboard sedang tidak tersedia. Coba salin lagi.";
     }
 
     private async void ExportFile(object sender, RoutedEventArgs e)
@@ -39,28 +31,21 @@ public partial class ReportsView : UserControl
 
         var csv = payload.Format == ReportFormat.Csv;
         var extension = csv ? ".csv" : ".md";
-        var dialog = new SaveFileDialog
-        {
-            FileName = payload.FileName,
-            DefaultExt = extension,
-            Filter = csv ? "CSV (*.csv)|*.csv" : "Markdown (*.md)|*.md",
-            AddExtension = true,
-            OverwritePrompt = true,
-            CheckPathExists = true
-        };
-        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        var destination = OutputTransfer.ChooseDestination(Window.GetWindow(this), payload.FileName, extension,
+            csv ? "CSV (*.csv)|*.csv" : "Markdown (*.md)|*.md");
+        if (destination is null) return;
         if (!ReferenceEquals(payload, model.Payload))
         {
             model.Feedback = "Pratinjau berubah. Periksa kembali sebelum ekspor.";
             return;
         }
-        if (!string.Equals(Path.GetExtension(dialog.FileName), extension, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(Path.GetExtension(destination), extension, StringComparison.OrdinalIgnoreCase))
         {
             model.Feedback = $"Gunakan ekstensi {extension} untuk format ini.";
             return;
         }
 
-        await SavePayload(model, payload, dialog.FileName);
+        await SavePayload(model, payload, destination);
     }
 
     private static async Task SavePayload(ReportsViewModel model, ReportPayload payload, string destination)

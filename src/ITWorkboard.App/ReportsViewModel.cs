@@ -8,14 +8,11 @@ namespace ITWorkboard.App;
 
 internal sealed record ReportOption<T>(T Value, string Label);
 
-internal sealed partial class ReportRow(CompletionCandidate candidate, ReportPeriod period, Action selectionChanged)
-    : ObservableObject
+internal sealed class ReportRow(CompletionCandidate candidate, ReportPeriod period, Action selectionChanged)
+    : BulkSelectionRow<CompletionCandidate>(candidate, selectionChanged)
 {
-    public CompletionCandidate Candidate { get; } = candidate;
     public string CompletedDate { get; } = period.LocalDate(candidate.CompletedAt)
         .ToString("d MMM yyyy", CultureInfo.GetCultureInfo("id-ID"));
-    [ObservableProperty] public partial bool IsSelected { get; set; }
-    partial void OnIsSelectedChanged(bool value) => selectionChanged();
 }
 
 internal sealed partial class ReportsViewModel(TimeProvider clock,
@@ -76,7 +73,7 @@ internal sealed partial class ReportsViewModel(TimeProvider clock,
 
     public bool IsCustom => Preset == ReportPreset.Custom;
     public string Summary => $"{SelectedCount} dipilih dari {Rows.Count} hasil · {candidates.Count} penyelesaian dalam periode";
-    public bool? AllSelected => SelectedCount == 0 ? false : SelectedCount == Rows.Count ? true : null;
+    public bool? AllSelected => BulkSelection.CheckState(SelectedCount, Rows.Count);
     public string PreviewText => Payload?.Content ?? "";
     public bool CanCopy => Payload?.Format == ReportFormat.Text;
     public bool CanExport => !IsExporting && Payload?.Format is ReportFormat.Markdown or ReportFormat.Csv;
@@ -136,7 +133,7 @@ internal sealed partial class ReportsViewModel(TimeProvider clock,
 
         var select = SelectedCount != Rows.Count;
         batching = true;
-        foreach (var row in Rows) row.IsSelected = select;
+        BulkSelection.SetAll(Rows, select);
         batching = false;
         UpdatePreview();
     }

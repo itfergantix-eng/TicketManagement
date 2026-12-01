@@ -32,4 +32,10 @@ Tambahkan contoh sintetis handoff dan panduan manual di README, update changelog
 
 ## Bukti
 
-Diisi saat pelaksanaan.
+Verifikasi 1 Desember 2026 pada Windows x64 dengan SDK .NET 10.0.404 dan fixture sintetis.
+
+- Build Release lulus dengan 0 warning dan 0 error. Seluruh 97 tes otomatis lulus, terdiri dari 49 tes Core dan 48 tes Storage. Kasus baru mencakup golden output kelima template, urutan tiket dan catatan, pembatas Markdown, Unicode, privasi, dan proyeksi database yang tidak menulis histori.
+- Smoke WPF membuka Handoff dengan tiga status aktif, menguji pilihan individual dan semua hasil, pemangkasan pilihan saat filter berubah, pencarian Unicode pada catatan, kontrol identitas, kelima template, dan tampilan pada jendela 800 × 540 DIP.
+- Clipboard dan dialog Simpan Windows menghasilkan keluaran persis seperti pratinjau. Clipboard terkunci dan tujuan file terkunci menampilkan pesan kegagalan dengan pilihan tetap tersedia. Perubahan status tiket terpilih ke DONE di Board mengosongkan pratinjau dan menonaktifkan keluaran sampai pemuatan ulang.
+- Smoke offline menjalankan WPF dalam AppContainer sementara tanpa kemampuan jaringan. Probe TCP ke listener lokal gagal di AppContainer dan lulus dari proses kontrol sebelum dan sesudah run. Pemilihan tiket, pencarian, kelima template, pratinjau, dan penulisan file Markdown UTF-8 yang sama persis lulus. Clipboard dan dialog Simpan diuji pada smoke desktop terpisah.
+- Regresi WPF Sprint 5 lulus, termasuk pemilihan bulk, filter, clipboard, ekspor Markdown dan CSV melalui dialog Simpan, kegagalan tulis, pratinjau kedaluwarsa, dan layout minimum.

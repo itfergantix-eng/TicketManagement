@@ -86,6 +86,30 @@ Contoh mingguan sintetis
 
 Judul template bulanan untuk contoh yang sama adalah **Laporan IT Bulanan | 1–30 November 2026 | 1 pekerjaan**. CSV memakai UTF-8 dengan BOM agar teks Unicode terbaca saat dibuka di spreadsheet.
 
+## AI Handoff
+
+1. Buka **AI Handoff** dengan **Ctrl+3**. Tekan **Ctrl+F** untuk mencari tiket atau gunakan filter status. Daftar memuat TODO, IN PROGRESS, dan DEFER.
+2. Centang tiket satu per satu atau klik **Pilih semua hasil**. Pilihan yang keluar dari filter dilepas.
+3. Pilih **General Task Review**, **Problem Analysis**, **Technical Investigation**, **AI Agent Prompt Preparation**, atau **Pending Task Review**. Cek deskripsi dan catatan di pratinjau. Jika peminta dan departemen boleh dibagikan, centang **Sertakan peminta dan departemen**. Periksa juga teks bebas sebelum membagikannya karena dapat memuat identitas.
+4. Klik **Salin Markdown** untuk menempel sendiri di tujuan yang dipilih, atau **Ekspor Markdown** untuk memilih lokasi file `.md`. Pembuatan keluaran berjalan offline. Jika data tiket berubah, klik **Muat ulang** dan tinjau kembali hasilnya.
+
+Contoh potongan konteks sintetis dari template **Problem Analysis**
+
+````markdown
+# Problem Analysis
+
+## Konteks tiket
+
+```text
+Judul — Printer ruang uji
+Status — IN PROGRESS
+Peminta — Disembunyikan
+Fakta diketahui — Lampu status menyala.
+Kendala — Belum dicatat
+Hasil yang diharapkan — Halaman uji tercetak.
+```
+````
+
 ## Co-author commit
 
 Hook repo menambahkan akun GitHub `Amerta1090` sebagai co-author setiap kali Git membuat pesan commit. Aktifkan sekali pada setiap clone melalui `git config --local core.hooksPath .githooks`. Untuk memeriksa atribusi commit terbaru, jalankan `git log -1 --format=%B`.

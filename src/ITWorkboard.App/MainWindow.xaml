@@ -20,7 +20,7 @@
     </Window.InputBindings>
     <Window.CommandBindings>
         <CommandBinding Command="ApplicationCommands.New" CanExecute="CanCreateTicket" Executed="QuickAddTicket" />
-        <CommandBinding Command="ApplicationCommands.Find" CanExecute="CanSearchBoard" Executed="FocusBoardSearch" />
+        <CommandBinding Command="ApplicationCommands.Find" CanExecute="CanFocusSearch" Executed="FocusSearch" />
     </Window.CommandBindings>
     <Window.Resources>
         <ItemsPanelTemplate x:Key="HorizontalNavigation">
@@ -263,7 +263,7 @@
             <local:ReportsView DataContext="{Binding Reports}" />
         </DataTemplate>
         <DataTemplate x:Key="HandoffPage">
-            <TextBlock Style="{StaticResource MutedText}" Text="Belum ada tiket aktif untuk dipilih." />
+            <local:HandoffView DataContext="{Binding Handoff}" />
         </DataTemplate>
         <DataTemplate x:Key="SettingsPage">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

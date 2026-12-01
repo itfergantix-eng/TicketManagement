@@ -115,12 +115,13 @@ public partial class MainWindow : Window
 
     private void CloseWorkspace(object sender, RoutedEventArgs e) => Close();
 
-    private void CanSearchBoard(object sender, CanExecuteRoutedEventArgs e) =>
-        e.CanExecute = model.IsReady && model.SelectedPage == WorkboardPage.Board && PageViewport.IsEnabled;
+    private void CanFocusSearch(object sender, CanExecuteRoutedEventArgs e) =>
+        e.CanExecute = model.IsReady && PageViewport.IsEnabled && model.SelectedPage is WorkboardPage.Board or WorkboardPage.Handoff;
 
-    private void FocusBoardSearch(object sender, ExecutedRoutedEventArgs e)
+    private void FocusSearch(object sender, ExecutedRoutedEventArgs e)
     {
-        var search = VisualChildren<TextBox>(PageViewport).FirstOrDefault(box => box.Name == "BoardSearchInput");
+        var name = model.SelectedPage == WorkboardPage.Handoff ? "HandoffSearchInput" : "BoardSearchInput";
+        var search = VisualChildren<TextBox>(PageViewport).FirstOrDefault(box => box.Name == name);
         if (search is null) return;
 
         search.Focus();

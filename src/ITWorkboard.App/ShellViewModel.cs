@@ -40,7 +40,10 @@ internal sealed partial class ShellViewModel(
     private ReportsViewModel? reports;
     public ReportsViewModel Reports => reports ??= new ReportsViewModel(TimeProvider.System,
         (period, token) => database?.ListReportCandidates(period, token) ?? []);
-    public bool IsExportingReport => reports?.IsExporting == true;
+    private HandoffViewModel? handoff;
+    public HandoffViewModel Handoff => handoff ??= new HandoffViewModel(
+        token => database?.ListHandoffCandidates(token) ?? []);
+    public bool IsExporting => reports?.IsExporting == true || handoff?.IsExporting == true;
 
     [ObservableProperty]
     public partial TicketSummary? SelectedTicket { get; set; }
@@ -263,6 +266,7 @@ internal sealed partial class ShellViewModel(
     {
         board?.Dispose();
         reports?.Dispose();
+        handoff?.Dispose();
         lease?.Dispose();
     }
 
@@ -270,6 +274,11 @@ internal sealed partial class ShellViewModel(
     {
         var active = ActiveTickets.FirstOrDefault(ticket => ticket.Id == summary.Id);
         var trash = TrashedTickets.FirstOrDefault(ticket => ticket.Id == summary.Id);
+        if ((active is not null && active.Status != TicketStatuses.Done)
+            || (!summary.DeletedAt.HasValue && summary.Status != TicketStatuses.Done))
+        {
+            handoff?.InvalidateData();
+        }
         if ((active is not null && (active.Status != summary.Status || summary.DeletedAt.HasValue))
             || (trash is not null && !summary.DeletedAt.HasValue))
         {

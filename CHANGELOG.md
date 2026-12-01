@@ -2,6 +2,12 @@
 
 ## Belum dirilis
 
+### Sprint 6 — 2026-12-01
+
+- Menambahkan AI Handoff dengan filter, pilihan tiket aktif, lima template, dan pratinjau Markdown yang dapat dibuat offline.
+- Menambahkan kontrol privasi untuk peminta dan departemen, pembatas Markdown untuk konteks tiket, serta copy dan ekspor file sesuai pratinjau.
+- Menonaktifkan keluaran saat data tiket berubah sampai kandidat dimuat ulang.
+
 ### Sprint 5 — 2026-11-28
 
 - Menambahkan laporan HRD mingguan, bulanan, dan rentang kustom dari snapshot penyelesaian.

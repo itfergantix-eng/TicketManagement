@@ -4,8 +4,8 @@ Entry point pengembangan IT Workboard. Pakai file ini saat pengguna menulis **Ke
 
 ## Posisi
 
-- Sprint terakhir COMPLETE: [Sprint 5](prompts/sprint-05.md), kandidat periode, laporan HRD dan ekspor.
-- Sprint berikutnya: [Sprint 6](prompts/sprint-06.md), AI Handoff dan lima template. Status NOT STARTED.
+- Sprint terakhir COMPLETE: [Sprint 6](prompts/sprint-06.md), AI Handoff dan lima template.
+- Sprint berikutnya: [Sprint 7](prompts/sprint-07.md), backup, restore, JSON, recovery dan migrasi catatan Notepad. Status NOT STARTED.
 - SDK 10.0.404 dipin di `global.json`. Gunakan SDK portabel di `.tools/dotnet` jika tersedia atau SDK global yang sama. [Perintah build dan regresi shell](README.md)
 
 ## Prosedur tiap sesi pengembangan
