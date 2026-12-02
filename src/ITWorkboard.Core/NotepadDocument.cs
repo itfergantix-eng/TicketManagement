@@ -169,10 +169,10 @@ public sealed partial class NotepadDocument
             DateTimeStyles.None, out var date) ? date : null;
     }
 
-    private static string? ReadStatus(string value) => value.Trim().ToUpperInvariant() switch
+    private static string? ReadStatus(string value) => value.Trim().TrimEnd(':').TrimEnd().ToUpperInvariant() switch
     {
         "TODO" or "TO DO" => TicketStatuses.Todo,
-        "IN PROGRESS" => TicketStatuses.InProgress,
+        "IN PROGRESS" or "WIP" => TicketStatuses.InProgress,
         "DEFER" => TicketStatuses.Defer,
         "DONE" or "SELESAI" => TicketStatuses.Done,
         _ => null

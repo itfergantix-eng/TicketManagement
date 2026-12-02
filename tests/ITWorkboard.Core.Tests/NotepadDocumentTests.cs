@@ -7,6 +7,15 @@ namespace ITWorkboard.Core.Tests;
 public sealed class NotepadDocumentTests
 {
     [Fact]
+    public void WipHeadingSuggestsInProgressForEachCandidate()
+    {
+        var doc = Parse("# WIP:\n- Printer\n- UPS\n# TODO\n- Kabel");
+        var candidates = doc.Blocks.Where(block => block.Kind == NotepadKind.Candidate);
+        Assert.Equal([TicketStatuses.InProgress, TicketStatuses.InProgress, TicketStatuses.Todo],
+            candidates.Select(block => block.Status));
+    }
+
+    [Fact]
     public void ParsesSectionsNumberedEntriesAndMultilineNotesWithExactLineRanges()
     {
         var doc = Parse("""

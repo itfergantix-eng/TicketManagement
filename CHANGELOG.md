@@ -7,6 +7,7 @@
 - Menambahkan backup SQLite harian dan manual terverifikasi, rotasi tujuh hari, restore transaksional, ekspor dan restore JSON, serta pemulihan database rusak dengan karantina.
 - Menambahkan pratinjau impor Notepad dengan pemilihan dan koreksi rentang, backup pra-impor, deteksi blok duplikat, dan penambahan tiket atomik.
 - Menyimpan metadata impor pada skema SQLite versi 2 dan memakai tanggal historis yang dikonfirmasi pada laporan.
+- Menyelesaikan migrasi lokal 25 tiket dalam dua batch terverifikasi dengan backup pra-impor. Tanggal selesai yang belum dikonfirmasi tetap tersedia untuk peninjauan.
 
 ### Sprint 6 — 2026-12-01
 
