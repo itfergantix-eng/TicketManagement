@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -33,8 +32,8 @@ internal sealed partial class ShellViewModel(
     public WorkspacePaths ResolvePaths() => WorkspacePaths.Resolve(args, localAppData);
 
     public TicketService? TicketService { get; private set; }
-    public ObservableCollection<TicketSummary> ActiveTickets { get; } = [];
-    public ObservableCollection<TicketSummary> TrashedTickets { get; } = [];
+    public TicketCollection ActiveTickets { get; } = [];
+    public TicketCollection TrashedTickets { get; } = [];
     private IReadOnlyList<BoardColumn>? boardColumns;
     public IReadOnlyList<BoardColumn> BoardColumns =>
         boardColumns ??= TicketStatuses.All.Select(status => new BoardColumn(status, ActiveTickets)).ToArray();
@@ -167,8 +166,8 @@ internal sealed partial class ShellViewModel(
             var workspace = opened;
             (lease, database, savedAppearance) = (workspace.Lease, workspace.Database, workspace.Appearance);
             TicketService = workspace.Tickets;
-            foreach (var ticket in workspace.Active) ActiveTickets.Add(ticket);
-            foreach (var ticket in workspace.Trashed) TrashedTickets.Add(ticket);
+            ActiveTickets.ReplaceWith(workspace.Active);
+            TrashedTickets.ReplaceWith(workspace.Trashed);
             Appearance = savedAppearance;
             applyAppearance(savedAppearance);
             IsReady = true;
@@ -231,10 +230,8 @@ internal sealed partial class ShellViewModel(
         var current = await Task.Run(() => (Active: tickets.List(false), Trash: tickets.List(true), Theme: opened.ReadAppearance()));
         SelectedTicket = null;
         SelectedTrash = null;
-        ActiveTickets.Clear();
-        TrashedTickets.Clear();
-        foreach (var ticket in current.Active) ActiveTickets.Add(ticket);
-        foreach (var ticket in current.Trash) TrashedTickets.Add(ticket);
+        ActiveTickets.ReplaceWith(current.Active);
+        TrashedTickets.ReplaceWith(current.Trash);
         savedAppearance = current.Theme;
         Appearance = savedAppearance;
         applyAppearance(savedAppearance);

@@ -125,6 +125,23 @@ Hasil yang diharapkan — Halaman uji tercetak.
 4. Klik **Impor pilihan** setelah memeriksa jumlah dan konfirmasikan. Aplikasi membuat backup pra-impor, lalu menambahkan tiket terpilih ke workspace dalam satu transaksi. File catatan tetap utuh.
 5. Tiket DONE tanpa tanggal selesai tersedia di Board. Buka **Tinjau tanggal selesai** di Pengaturan untuk mencatat tanggal historis saat sudah diketahui. Penyelesaian tersebut masuk ke laporan periode yang sesuai setelah tanggal dicatat.
 
+## Paket Windows dan pengujian rilis
+
+Buat kandidat ZIP self-contained dan SHA-256 dengan PowerShell. Output berada di `artifacts/release`.
+
+```powershell
+.\tools\Publish-Windows.ps1 -Version 0.1.0-rc.3
+```
+
+Untuk smoke UIA3 interaktif dan pengukuran, ekstrak ZIP lebih dahulu. Harness membuat workspace sintetis dengan 5.000 tiket dan 25.000 catatan. Jalankan saat desktop bisa dipakai untuk pengujian keyboard.
+
+```powershell
+$env:ITWORKBOARD_INTERACTIVE_TESTS = '1'
+& $dotnet run --project tests/ITWorkboard.Ui.Tests -c Release -- 'C:\path\hasil-ekstraksi\ITWorkboard.App.exe'
+```
+
+Petunjuk memakai paket, pembaruan, dan rollback tersedia di [Panduan Windows](docs/WINDOWS_RELEASE.md). Bukti penerimaan kandidat dicatat pada [Sprint 8](prompts/sprint-08.md).
+
 ## Co-author commit
 
 Hook repo menambahkan akun GitHub `Amerta1090` sebagai co-author setiap kali Git membuat pesan commit. Aktifkan sekali pada setiap clone melalui `git config --local core.hooksPath .githooks`. Untuk memeriksa atribusi commit terbaru, jalankan `git log -1 --format=%B`.

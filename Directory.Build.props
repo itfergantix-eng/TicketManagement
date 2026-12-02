@@ -4,5 +4,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RuntimeIdentifiers Condition="'$(MSBuildProjectName)' == 'ITWorkboard.App' Or '$(MSBuildProjectName)' == 'ITWorkboard.Core' Or '$(MSBuildProjectName)' == 'ITWorkboard.Storage'">win-x64</RuntimeIdentifiers>
   </PropertyGroup>
 </Project>

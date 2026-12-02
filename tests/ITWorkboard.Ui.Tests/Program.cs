@@ -1,0 +1,191 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using FlaUI.Core;
+using FlaUI.Core.AutomationElements;
+using FlaUI.Core.Definitions;
+using FlaUI.Core.Input;
+using FlaUI.Core.WindowsAPI;
+using FlaUI.UIA3;
+
+namespace ITWorkboard.Ui.Tests;
+
+internal static class Program
+{
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        if (Environment.GetEnvironmentVariable("ITWORKBOARD_INTERACTIVE_TESTS") != "1" ||
+            args is not [var binary] || !Path.IsPathFullyQualified(binary) || !File.Exists(binary))
+        {
+            Console.Error.WriteLine("Set ITWORKBOARD_INTERACTIVE_TESTS=1 dan berikan path absolut executable paket hasil ekstraksi.");
+            return 2;
+        }
+
+        var root = Directory.CreateTempSubdirectory("itworkboard-ui-reference-");
+        try
+        {
+            ReferenceFixture.Seed(root.FullName);
+            using var automation = new UIA3Automation();
+            var startup = new List<double>();
+            for (var attempt = 0; attempt < 5; attempt++)
+            {
+                var timer = Stopwatch.StartNew();
+                using var process = Start(binary, root.FullName);
+                try
+                {
+                    var window = WaitFor(() => process.MainWindowHandle == IntPtr.Zero ? null : automation.FromHandle(process.MainWindowHandle).AsWindow(),
+                        "jendela paket hasil ekstraksi");
+                    WaitFor(() => Count(window, "5000 dari 5000 tiket"), "Board dengan 5000 tiket siap");
+                    startup.Add(timer.Elapsed.TotalMilliseconds);
+                    if (attempt == 4)
+                    {
+                        Metric("startup cold process", startup);
+                        Inspect(window, process);
+                    }
+                }
+                finally
+                {
+                    if (!process.HasExited) process.CloseMainWindow();
+                    if (!process.WaitForExit(10_000)) process.Kill();
+                    process.WaitForExit();
+                }
+            }
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(error);
+            return 1;
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    private static Process Start(string path, string dataRoot)
+    {
+        var launch = new ProcessStartInfo(path) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(path)! };
+        launch.ArgumentList.Add("--data-root");
+        launch.ArgumentList.Add(dataRoot);
+        launch.Environment.Remove("DOTNET_ROOT");
+        launch.Environment.Remove("DOTNET_ROOT_X64");
+        return Process.Start(launch) ?? throw new InvalidOperationException("Executable tidak dapat dijalankan.");
+    }
+
+    private static void Inspect(Window window, Process process)
+    {
+        var search = ById(window, "BoardSearchInput").AsTextBox();
+        var quickAdd = ById(window, "QuickAddButton").AsButton();
+        var searchTimes = new List<double>();
+        for (var attempt = 1; attempt <= 5; attempt++)
+        {
+            search.Text = "";
+            WaitFor(() => Count(window, "5000 dari 5000 tiket"), "filter bersih");
+            var timer = Stopwatch.StartNew();
+            search.Text = $"Penanda uji {attempt:0000}";
+            WaitFor(() => Count(window, "1 dari 5000 tiket"), "satu hasil pencarian catatan");
+            searchTimes.Add(timer.Elapsed.TotalMilliseconds);
+        }
+        search.Text = "";
+        WaitFor(() => Count(window, "5000 dari 5000 tiket"), "filter bersih");
+        Metric("pencarian catatan", searchTimes);
+
+        var filter = ById(window, "BoardActiveFilter");
+        filter.Focus();
+        var filterTimes = new List<double>();
+        for (var attempt = 1; attempt <= 5; attempt++)
+        {
+            var timer = Stopwatch.StartNew();
+            Keyboard.Type(VirtualKeyShort.SPACE);
+            WaitFor(() => Count(window, "3750 dari 5000 tiket"), "filter aktif");
+            filterTimes.Add(timer.Elapsed.TotalMilliseconds);
+            Keyboard.Type(VirtualKeyShort.SPACE);
+            WaitFor(() => Count(window, "5000 dari 5000 tiket"), "melepas filter aktif");
+        }
+        Metric("filter Aktif", filterTimes);
+
+        var commit = new List<double>();
+        var capture = new List<double>();
+        for (var attempt = 1; attempt <= 5; attempt++)
+        {
+            var start = Stopwatch.StartNew();
+            if (attempt == 1)
+            {
+                window.Focus();
+                Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_N);
+            }
+            else
+            {
+                quickAdd.Invoke();
+            }
+            var dialog = WaitFor(() => window.ModalWindows.FirstOrDefault(item => item.Title == "Buat tiket"), "dialog Buat tiket");
+            ById(dialog, "TitleInput").AsTextBox().Text = $"Periksa printer ruang sintetis {attempt}";
+            var writing = Stopwatch.StartNew();
+            ById(dialog, "SaveButton").AsButton().Invoke();
+            var next = 5000 + attempt;
+            WaitFor(() => Count(window, $"{next} dari {next} tiket"), "tiket baru terlihat");
+            commit.Add(writing.Elapsed.TotalMilliseconds);
+            capture.Add(start.Elapsed.TotalMilliseconds);
+        }
+        Metric("commit Quick Add", commit);
+        Metric("capture", capture);
+
+        Thread.Sleep(TimeSpan.FromSeconds(30));
+        process.Refresh();
+        Console.WriteLine($"working set idle={process.WorkingSet64 / (1024.0 * 1024.0):F1} MiB");
+        InspectBulk(window, VirtualKeyShort.KEY_2, "Laporan", "CopyReport", "Laporan IT ");
+        InspectBulk(window, VirtualKeyShort.KEY_3, "AI Handoff", "CopyHandoff", "# General Task Review");
+    }
+
+    private static void InspectBulk(Window window, VirtualKeyShort shortcut, string page, string actionId, string marker)
+    {
+        var start = Stopwatch.StartNew();
+        window.Focus();
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, shortcut);
+        WaitFor(() => window.FindFirstDescendant(criteria => criteria.ByAutomationId("PageHeading")) is { } heading
+            && heading.Name == page ? heading : null, page);
+        var list = ById(window, "CandidateList");
+        var visible = WaitFor(() =>
+        {
+            var boxes = list.FindAllDescendants(criteria => criteria.ByControlType(ControlType.CheckBox));
+            return boxes.Length >= 3 ? boxes : null;
+        }, "tiga kandidat tersedia");
+        foreach (var box in visible.Take(3)) box.AsCheckBox().Toggle();
+        var action = ById(window, actionId);
+        var preview = ById(window, "Preview").AsTextBox();
+        WaitFor(() => action.IsEnabled && preview.Text.StartsWith(marker, StringComparison.Ordinal)
+            ? action : null, "pratinjau tiga tiket");
+        Console.WriteLine($"{page} tiga tiket: {start.Elapsed.TotalMilliseconds:F0} ms");
+    }
+
+    private static AutomationElement ById(AutomationElement parent, string id) =>
+        WaitFor(() => parent.FindFirstDescendant(criteria => criteria.ByAutomationId(id)), id);
+
+    private static AutomationElement? Count(Window window, string text)
+    {
+        var counter = window.FindFirstDescendant(criteria => criteria.ByAutomationId("BoardResultCount"));
+        return counter is not null && counter.Name == text ? counter : null;
+    }
+
+    private static T WaitFor<T>(Func<T?> read, string detail) where T : class
+    {
+        var timer = Stopwatch.StartNew();
+        while (timer.Elapsed < TimeSpan.FromSeconds(12))
+        {
+            try
+            {
+                if (read() is { } value) return value;
+            }
+            catch (COMException)
+            {
+                // WPF can replace a template while UI Automation is inspecting it.
+            }
+            Thread.Sleep(25);
+        }
+        throw new TimeoutException(detail);
+    }
+
+    private static void Metric(string name, IReadOnlyList<double> times) =>
+        Console.WriteLine($"{name}: [{string.Join(", ", times.Select(value => value.ToString("F0")))}] ms, median {times.Order().ElementAt(times.Count / 2):F0} ms");
+}

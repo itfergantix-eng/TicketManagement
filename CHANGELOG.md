@@ -2,6 +2,12 @@
 
 ## Belum dirilis
 
+### Sprint 8 — 2026-12-02
+
+- Menambahkan build ZIP Windows x64 self-contained, checksum SHA-256, dan panduan instalasi, pembaruan, serta rollback.
+- Menambahkan smoke UIA3 untuk paket hasil ekstraksi dan pengukuran pada fixture referensi.
+- Memuat daftar Board dan Sampah dalam satu pembaruan per daftar saat startup dan restore, sambil mempertahankan pembaruan per tiket saat pengeditan.
+
 ### Sprint 7 — 2026-12-01
 
 - Menambahkan backup SQLite harian dan manual terverifikasi, rotasi tujuh hari, restore transaksional, ekspor dan restore JSON, serta pemulihan database rusak dengan karantina.
