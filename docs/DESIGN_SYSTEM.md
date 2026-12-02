@@ -1,43 +1,34 @@
 # Design system
 
-Arah visual berupa papan kerja Windows dengan permukaan datar, dua tingkat bidang, pemisah tipis, aksen biru pada tindakan utama, dan kepadatan yang memudahkan membaca beberapa tiket sekaligus. Gunakan WPF Fluent sebagai basis kontrol. Resource dictionary menyatukan token dan style. Aset raster dan ilustrasi tidak dibutuhkan untuk navigasi ini.
+IT Workboard menggunakan Premium Spatial Workspace. Layer kanvas, sidebar, toolbar, lajur, dan kartu memberi kedalaman yang berbeda. Jendela memakai chrome Windows dan layout diukur dalam DIP.
 
-## Token
+## Token semantik
 
-| Token semantik | Terang | Gelap |
+| Peran | Gelap | Terang |
 | --- | --- | --- |
-| Window | #F3F5F8 | #10151C |
-| Surface | #FFFFFF | #171F29 |
-| Text | #182230 | #EEF2F7 |
-| TextMuted | #4F5D70 | #AAB8C9 |
-| Separator | #D6DDE6 | #354254 |
-| ControlOutline | #707D8F | #8493A8 |
-| AccentFill | #2455A6 | #8CB4FF |
-| AccentText | #FFFFFF | #111B2E |
-| Focus | #2557AE | #A9C7FF |
-| DangerText | #9D2635 | #FF9DAA |
-| StatusTodo | #4F5D70 | #ABB9CB |
-| StatusInProgress | #2455A6 | #8CB4FF |
-| StatusDefer | #79500A | #F3C470 |
-| StatusDone | #176142 | #85D8AA |
+| Kanvas | #111923 | #F1F4F7 |
+| Sidebar | #151F2B | #E8EDF2 |
+| Permukaan utama | #192531 | #FFFFFF |
+| Permukaan terangkat | #223342 | #F8FAFC |
+| Aksen | #35C9B0 | #087F73 |
+| Teks utama | #F1F5F9 | #18232E |
+| Teks sekunder | #A6B2C0 | #657586 |
+| Teks redup | #778797 | #8795A3 |
+| Garis pemisah | #344454 | #DCE3EA |
 
-Warna status menjadi indikator kecil dan teks berlabel. Gunakan warna sistem ketika mode high contrast aktif. Verifikasi kontras aktual setelah kombinasi brush, termasuk focus ring, border kontrol dan state disabled. Target normal text ≥ 4,5:1, teks besar dan indikator UI esensial ≥ 3:1. [Windows accessibility testing](https://learn.microsoft.com/en-us/windows/apps/design/accessibility/accessibility-testing)
+[Gelap](../src/ITWorkboard.App/Themes/Dark.xaml) dan [Terang](../src/ITWorkboard.App/Themes/Light.xaml) mendefinisikan warna, alpha, highlight, dan bayangan. Komponen mengakses brush dengan DynamicResource. Teks sekunder penting memakai ReadableSecondaryBrush, yang bernilai #536477 pada tema Terang. Status memakai slate, biru, amber, dan zamrud. Prioritas memakai slate, biru netral, amber, dan koral dengan pasangan warna teks dan latar. Label mendampingi setiap penanda warna.
 
-Tipografi Segoe UI Variable dengan Segoe UI fallback. Judul view 24 DIP semibold, judul bagian 16 DIP semibold, UI dan isi utama 14 DIP, metadata 12–13 DIP. Jarak 4/8/12/16/24/32 DIP. Tinggi target aksi biasa ≥ 32 DIP dan goresan fokus 2 DIP. Umumnya radius 4–6 DIP, dengan pemisah sebagai pengelompokan panel. Gunakan Segoe Fluent Icons untuk ikon yang tersedia dan pastikan arti tetap hadir melalui label atau nama otomatisasi.
+Tema Gelap menjadi default. Pemilihan Terang, Gelap, atau Sistem tersimpan di pengaturan SQLite. Tema dibaca sebelum jendela pertama muncul. High contrast memakai warna sistem.
 
 ## Komponen
 
-| Komponen | State wajib |
-| --- | --- |
-| Button aksi dan icon button | Default, hover, focus, pressed, disabled, busy |
-| Filter dan sort | Default, selected, expanded, focus, clear |
-| TicketCard dan StatusLabel | Default, hover, focus, dragging, drop target, error bila commit gagal |
-| FormField dan dialog | Focus, invalid dengan pesan, read-only, busy, modal dan pemulihan fokus |
-| BulkSelectionBar dan ExportPreview | Kosong, terpilih sebagian, semua, preview stale, gagal, sukses |
-| Feedback dan EmptyState | Info, error dengan tindakan, success, keyboard accessible |
-
-Utamakan Button, ListBox, DataGrid, ComboBox, TextBox dan kontrol standar bila semantik sesuai. Buat kontrol khusus saat template belum dapat memenuhi kebutuhan dan pastikan UIA peer serta akses keyboard ada. State tema Sistem mengikuti preferensi Windows dan berubah ketika preferensi berubah. Tema Terang/Gelap mengikuti pilihan operator selama high contrast tidak aktif.
+- Sidebar 248 DIP, bisa dilipat ke 72 DIP. Layar di bawah 900 DIP memakai navigasi atas. Pengaturan dan palet perintah berada di bagian bawah sidebar vertikal.
+- Board memakai padding horizontal 24 DIP dan jarak antarlajur 16 DIP. Kartu memakai radius 13 DIP dan inset 15 × 14 DIP. Panel memakai radius 18 DIP, panel dialog radius 20 DIP.
+- Segoe UI Variable dengan fallback Segoe UI untuk teks. Judul halaman 34 DIP, judul bagian 16 DIP, isi utama 14 DIP. Consolas menandai ID tiket, angka, dan pintasan. Segoe Fluent Icons dengan fallback Segoe MDL2 Assets untuk ikon.
+- Kartu menampilkan judul hingga dua baris, ID, kategori, peminta, prioritas, dan jatuh tempo sesuai data yang tersedia. Tooltip dan detail menyediakan judul lengkap. Fokus keyboard, hover, dan pilihan mempunyai indikator masing-masing.
+- Lajur membedakan keadaan kosong dan keadaan tanpa hasil filter. Workspace kosong memakai satu pesan di Board.
+- Permukaan glass memakai alpha, gradasi ambient, stroke tipis, dan bayangan selektif. Kontrol WPF tetap menyediakan keyboard dan UI Automation.
 
 ## Motion
 
-Gunakan 100–160 ms untuk opacity hover, feedback singkat dan dialog. Drag segera mengikuti pointer dan highlight target tanpa menunggu timeline animasi. Sidebar dan pergantian view cukup dengan layout perubahan langsung serta opacity ringan bila membantu orientasi. Nonaktifkan motion nonesensial bila animasi sistem dimatikan. Fokus, layout dan operasi simpan dapat digunakan segera.
+[WorkspaceMotion](../src/ITWorkboard.App/WorkspaceMotion.cs) menyimpan timing dan easing. Durasi press 120 ms, hover 160 ms, dropdown dan umpan balik drop 200 ms, modal 280 ms, sidebar 300 ms, dan navigasi pointer 320 ms. Fokus, filter, toast, jumlah tiket, dan loading memakai opacity atau render transform. Lebar sidebar dianimasikan saat pengguna melipat atau membukanya. Timer shimmer berhenti ketika tampilan startup disembunyikan. Preferensi animasi Windows dan high contrast mengontrol motion. Navigasi keyboard tetap langsung.

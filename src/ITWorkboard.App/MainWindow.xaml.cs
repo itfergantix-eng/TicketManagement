@@ -12,12 +12,14 @@ public partial class MainWindow : Window
 {
     private readonly ShellViewModel model;
     private string? railLayout;
+    private bool pointerNavigation;
+    private bool sidebarCollapsed;
     private readonly DispatcherTimer calendarTimer = new() { Interval = TimeSpan.FromMinutes(1) };
 
     internal MainWindow(ShellViewModel model)
     {
-        InitializeComponent();
         this.model = model;
+        InitializeComponent();
         DataContext = model;
         model.PropertyChanged += OnModelChanged;
         Loaded += OnLoaded;
@@ -59,11 +61,33 @@ public partial class MainWindow : Window
         if (model.IsReady && e.PropertyName is nameof(ShellViewModel.IsReady) or nameof(ShellViewModel.SelectedPage))
         {
             LayoutDetail();
+            UpdateTicketToast();
+            if (pointerNavigation && e.PropertyName == nameof(ShellViewModel.SelectedPage))
+            {
+                WorkspaceMotion.Page(PageViewport, PageOffset);
+                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+                {
+                    if (NavigationList.ItemContainerGenerator.ContainerFromIndex((int)model.SelectedPage) is ListBoxItem item &&
+                        item.Template.FindName("ActiveLine", item) is UIElement line)
+                        WorkspaceMotion.Feedback(line);
+                });
+                pointerNavigation = false;
+            }
             RestoreNavigationFocus();
         }
         else if (e.PropertyName == nameof(ShellViewModel.StartupMessage))
         {
             RaiseLiveRegion(StartupStatus);
+        }
+    }
+
+    private void TrackPointerNavigation(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source &&
+            ItemsControl.ContainerFromElement(NavigationList, source) is ListBoxItem { IsSelected: false })
+        {
+            pointerNavigation = true;
+            Dispatcher.BeginInvoke(() => pointerNavigation = false, DispatcherPriority.Input);
         }
     }
 
@@ -86,20 +110,65 @@ public partial class MainWindow : Window
         }
     }
 
-    private void UpdateRail()
+    internal void AnimateTheme()
     {
-        var layout = ActualWidth < 900 ? "Top" : ActualWidth < 1200 ? "Icon" : "Full";
+        if (IsLoaded) WorkspaceMotion.Flash(ThemeVeil, 0.30, 280);
+    }
+
+    private void AnimateCount(object sender, DataTransferEventArgs e)
+    {
+        if (sender is UIElement { IsVisible: true } count) WorkspaceMotion.Feedback(count);
+    }
+
+    private void ShowTicketToast(object sender, DataTransferEventArgs e)
+    {
+        UpdateTicketToast();
+        if (TicketToast.Visibility != Visibility.Visible) return;
+        WorkspaceMotion.Feedback(TicketToast);
+        RaiseLiveRegion(TicketToastText);
+    }
+
+    private void UpdateTicketToast()
+    {
+        TicketToast.Visibility = model.IsReady && model.SelectedPage == WorkboardPage.Board &&
+            !string.IsNullOrWhiteSpace(TicketToastText.Text) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void UpdateStartupMotion(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (StartupSweep is not null) WorkspaceMotion.Shimmer(StartupSkeleton, StartupSweep);
+    }
+
+    private void ToggleRail(object sender, RoutedEventArgs e)
+    {
+        sidebarCollapsed = !sidebarCollapsed;
+        UpdateRail(animate: true);
+    }
+
+    private void UpdateRail(bool animate = false)
+    {
+        var top = ActualWidth < 900;
+        var canToggle = ActualWidth >= 1200;
+        var layout = top ? "Top" : canToggle && !sidebarCollapsed ? "Full" : "Icon";
         if (layout == railLayout)
         {
             return;
         }
 
         railLayout = layout;
-        var top = layout == "Top";
+        var full = layout == "Full";
         DockPanel.SetDock(Rail, top ? Dock.Top : Dock.Left);
-        Rail.Width = top ? double.NaN : layout == "Full" ? 208 : 62;
+        WorkspaceMotion.Sidebar(Rail, top ? double.NaN : full ? 248 : 72, animate);
         Rail.BorderThickness = top ? new Thickness(0, 0, 0, 1) : new Thickness(0, 0, 1, 0);
-        Brand.Visibility = layout == "Full" ? Visibility.Visible : Visibility.Collapsed;
+        Brand.Visibility = top ? Visibility.Collapsed : Visibility.Visible;
+        BrandMark.Visibility = full || !canToggle ? Visibility.Visible : Visibility.Collapsed;
+        BrandName.Visibility = full ? Visibility.Visible : Visibility.Collapsed;
+        RailToggle.Visibility = canToggle ? Visibility.Visible : Visibility.Collapsed;
+        RailToggle.Content = full ? "\uE700" : "\uE76C";
+        PaletteButton.Visibility = Brand.Visibility;
+        PaletteShortcut.Visibility = BrandName.Visibility;
+        PaletteLabel.Visibility = BrandName.Visibility;
+        PaletteGlyph.Margin = full ? new Thickness(0, 0, 8, 0) : new Thickness(0);
         NavigationList.Tag = layout;
         var panel = (ItemsPanelTemplate)FindResource(top ? "HorizontalNavigation" : "VerticalNavigation");
         if (NavigationList.ItemsPanel != panel)

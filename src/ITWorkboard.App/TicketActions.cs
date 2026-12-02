@@ -66,7 +66,7 @@ public partial class MainWindow
             model.IsTicketBusy = false;
         }
 
-        ShowDetail(tickets, detail);
+        ShowDetail(tickets, detail, e is MouseButtonEventArgs);
     }
 
     private void OpenTicketByKey(object sender, KeyEventArgs e)

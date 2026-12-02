@@ -27,7 +27,7 @@
                                                          TextWrapping="Wrap" AcceptsReturn="{Binding Multiline}" Margin="0,4,0,0"
                                                          AutomationProperties.HelpText="{Binding Error}">
                                                     <TextBox.Style>
-                                                        <Style TargetType="TextBox">
+                                                        <Style TargetType="TextBox" BasedOn="{StaticResource WorkspaceTextBox}">
                                                             <Setter Property="MinHeight" Value="34" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding Multiline}" Value="True">
@@ -63,7 +63,9 @@
             <DockPanel>
                 <Button x:Name="CloseButton" DockPanel.Dock="Right" Click="CloseDetail" Content="Tutup"
                         MinHeight="34" Padding="12,4" Margin="8,0,0,0" VerticalAlignment="Top" />
-                <TextBlock x:Name="TicketHeading" Style="{StaticResource PageHeading}" TextWrapping="Wrap" />
+                <TextBlock x:Name="TicketHeading" Style="{StaticResource PageHeading}" TextWrapping="Wrap"
+                           FontSize="22" LineHeight="26" LineStackingStrategy="BlockLineHeight" MaxHeight="52"
+                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
             </DockPanel>
             <TextBlock x:Name="TicketMetadata" Style="{StaticResource MutedText}" Margin="0,4,0,0" />
             <TextBlock x:Name="CompletionTime" Style="{StaticResource MutedText}" />

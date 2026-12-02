@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Loaded="OpenReport">
     <UserControl.Resources>
-        <Style x:Key="ReportChoice" TargetType="ComboBox">
+        <Style x:Key="ReportChoice" TargetType="ComboBox" BasedOn="{StaticResource WorkspaceCombo}">
             <Setter Property="MinWidth" Value="132" />
             <Setter Property="MaxWidth" Value="188" />
             <Setter Property="MinHeight" Value="34" />
@@ -46,7 +46,7 @@
             <WrapPanel Margin="0,2,0,0">
                 <TextBlock x:Name="QueryMessage" Text="{Binding QueryMessage, NotifyOnTargetUpdated=True}"
                            TargetUpdated="LiveFeedback" AutomationProperties.LiveSetting="Polite"
-                           Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                           Style="{StaticResource OptionalFeedback}" VerticalAlignment="Center" />
                 <Button x:Name="RefreshReport" Content="Muat ulang" Command="{Binding RefreshCommand}" MinHeight="34"
                         Padding="12,4" Margin="8,0,0,0" Visibility="{Binding CanRefresh, Converter={StaticResource VisibleWhenTrue}}" />
             </WrapPanel>
@@ -57,9 +57,8 @@
                 <ColumnDefinition Width="14" />
                 <ColumnDefinition Width="3*" />
             </Grid.ColumnDefinitions>
-            <Border Grid.Column="0" BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="1"
-                    Background="{DynamicResource SurfaceBrush}" CornerRadius="4">
-                <DockPanel Margin="12">
+            <Border Grid.Column="0" Style="{StaticResource WorkPanel}">
+                <DockPanel Margin="{StaticResource PanelInset}">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                         <TextBlock Text="Penyelesaian" Style="{StaticResource SectionHeading}" />
                         <TextBlock x:Name="SelectionSummary" Text="{Binding Summary, NotifyOnTargetUpdated=True}"
@@ -68,7 +67,7 @@
                         <CheckBox x:Name="SelectAll" Content="Pilih semua hasil" IsThreeState="True"
                                   IsChecked="{Binding AllSelected, Mode=OneWay}" Command="{Binding ToggleAllCommand}">
                             <CheckBox.Style>
-                                <Style TargetType="CheckBox">
+                                <Style TargetType="CheckBox" BasedOn="{StaticResource WorkspaceCheck}">
                                     <Setter Property="IsEnabled" Value="{Binding CanSelect}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding Rows.Count}" Value="0">
@@ -80,13 +79,10 @@
                         </CheckBox>
                     </StackPanel>
                     <ListBox x:Name="CandidateList" AutomationProperties.Name="Kandidat laporan" ItemsSource="{Binding Rows}"
-                             IsEnabled="{Binding CanSelect}" BorderThickness="0" Background="Transparent"
+                             IsEnabled="{Binding CanSelect}" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource TextBrush}"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                <Setter Property="Padding" Value="3,7" />
-                            </Style>
+                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource CandidateRow}" />
                         </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
@@ -107,9 +103,8 @@
                     </ListBox>
                 </DockPanel>
             </Border>
-            <Border Grid.Column="2" BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="1"
-                    Background="{DynamicResource SurfaceBrush}" CornerRadius="4">
-                <DockPanel Margin="12">
+            <Border Grid.Column="2" Style="{StaticResource WorkPanel}">
+                <DockPanel Margin="{StaticResource PanelInset}">
                     <StackPanel DockPanel.Dock="Top">
                         <TextBlock Text="Pratinjau" Style="{StaticResource SectionHeading}" Margin="0,0,0,8" />
                         <WrapPanel>
@@ -124,18 +119,20 @@
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                         <WrapPanel>
                             <Button x:Name="CopyReport" Content="Salin teks" Click="CopyText" IsEnabled="{Binding CanCopy}"
+                                    Style="{StaticResource PrimaryOutputAction}"
                                     MinHeight="34" Padding="12,4" Margin="0,0,6,0" />
                             <Button x:Name="ExportReport" Content="Ekspor file" Click="ExportFile" IsEnabled="{Binding CanExport}"
-                                    MinHeight="34" Padding="12,4" />
+                                    Style="{StaticResource PrimaryOutputAction}" MinHeight="34" Padding="12,4" />
                         </WrapPanel>
                         <TextBlock x:Name="OutputFeedback" Text="{Binding Feedback, NotifyOnTargetUpdated=True}"
                                    TargetUpdated="LiveFeedback" AutomationProperties.LiveSetting="Polite"
-                                   Style="{StaticResource MutedText}" Margin="0,4,0,0" />
+                                   Style="{StaticResource OptionalFeedback}" Margin="0,4,0,0" />
                     </StackPanel>
-                    <TextBox x:Name="Preview" AutomationProperties.Name="Pratinjau laporan"
-                             Text="{Binding PreviewText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
-                             Padding="8" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                             HorizontalScrollBarVisibility="Disabled" />
+                    <Grid>
+                        <TextBox x:Name="Preview" AutomationProperties.Name="Pratinjau laporan"
+                                 Text="{Binding PreviewText, Mode=OneWay}" Style="{StaticResource PreviewSheet}" />
+                        <TextBlock Style="{StaticResource PreviewHint}" Text="Pilih penyelesaian untuk menampilkan laporan." />
+                    </Grid>
                 </DockPanel>
             </Border>
         </Grid>

@@ -75,6 +75,9 @@ internal static class Program
 
     private static void Inspect(Window window, Process process)
     {
+        var handle = process.MainWindowHandle;
+        var perMonitorV2 = AreDpiAwarenessContextsEqual(GetWindowDpiAwarenessContext(handle), new IntPtr(-4));
+        Console.WriteLine($"window DPI={GetDpiForWindow(handle)}; Per-Monitor V2={perMonitorV2}");
         var search = ById(window, "BoardSearchInput").AsTextBox();
         var quickAdd = ById(window, "QuickAddButton").AsButton();
         var searchTimes = new List<double>();
@@ -92,14 +95,15 @@ internal static class Program
         Metric("pencarian catatan", searchTimes);
 
         var filter = ById(window, "BoardActiveFilter");
-        filter.Focus();
         var filterTimes = new List<double>();
         for (var attempt = 1; attempt <= 5; attempt++)
         {
+            FocusFilter(window, filter);
             var timer = Stopwatch.StartNew();
             Keyboard.Type(VirtualKeyShort.SPACE);
             WaitFor(() => Count(window, "3750 dari 5000 tiket"), "filter aktif");
             filterTimes.Add(timer.Elapsed.TotalMilliseconds);
+            FocusFilter(window, filter);
             Keyboard.Type(VirtualKeyShort.SPACE);
             WaitFor(() => Count(window, "5000 dari 5000 tiket"), "melepas filter aktif");
         }
@@ -162,6 +166,16 @@ internal static class Program
     private static AutomationElement ById(AutomationElement parent, string id) =>
         WaitFor(() => parent.FindFirstDescendant(criteria => criteria.ByAutomationId(id)), id);
 
+    private static void FocusFilter(Window window, AutomationElement filter)
+    {
+        if (!filter.Properties.HasKeyboardFocus.ValueOrDefault)
+        {
+            window.Focus();
+            filter.Focus();
+        }
+        WaitFor(() => filter.Properties.HasKeyboardFocus.ValueOrDefault ? filter : null, "fokus keyboard pada filter Aktif");
+    }
+
     private static AutomationElement? Count(Window window, string text)
     {
         var counter = window.FindFirstDescendant(criteria => criteria.ByAutomationId("BoardResultCount"));
@@ -188,4 +202,14 @@ internal static class Program
 
     private static void Metric(string name, IReadOnlyList<double> times) =>
         Console.WriteLine($"{name}: [{string.Join(", ", times.Select(value => value.ToString("F0")))}] ms, median {times.Order().ElementAt(times.Count / 2):F0} ms");
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern uint GetDpiForWindow(IntPtr window);
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern IntPtr GetWindowDpiAwarenessContext(IntPtr window);
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AreDpiAwarenessContextsEqual(IntPtr left, IntPtr right);
 }

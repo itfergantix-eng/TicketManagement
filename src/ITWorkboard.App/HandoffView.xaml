@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Loaded="OpenHandoff">
     <ScrollViewer x:Name="HandoffViewport" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <DockPanel Height="{Binding ViewportHeight, ElementName=HandoffViewport}" MinHeight="380">
+        <DockPanel Height="{Binding ViewportHeight, ElementName=HandoffViewport}" MinHeight="334">
             <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                 <WrapPanel>
                     <Label Content="_Cari tiket" Target="{Binding ElementName=HandoffSearchInput}"
@@ -16,7 +16,7 @@
                 </WrapPanel>
                 <WrapPanel>
                     <TextBlock x:Name="QueryMessage" Text="{Binding QueryMessage, NotifyOnTargetUpdated=True}"
-                               Style="{StaticResource MutedText}" VerticalAlignment="Center"
+                               Style="{StaticResource OptionalFeedback}" VerticalAlignment="Center"
                                TargetUpdated="LiveFeedback" AutomationProperties.LiveSetting="Polite" />
                     <Button x:Name="RefreshHandoff" Content="Muat ulang" Command="{Binding RefreshCommand}" MinHeight="34"
                             Padding="12,4" Margin="8,0,0,0" Visibility="{Binding CanRefresh, Converter={StaticResource VisibleWhenTrue}}" />
@@ -28,9 +28,8 @@
                     <ColumnDefinition Width="14" />
                     <ColumnDefinition Width="3*" />
                 </Grid.ColumnDefinitions>
-                <Border BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="1"
-                        Background="{DynamicResource SurfaceBrush}" CornerRadius="4">
-                    <DockPanel Margin="12">
+                <Border Style="{StaticResource WorkPanel}">
+                    <DockPanel Margin="{StaticResource PanelInset}">
                         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                             <TextBlock Text="Tiket aktif" Style="{StaticResource SectionHeading}" />
                             <TextBlock x:Name="SelectionSummary" Text="{Binding Summary, NotifyOnTargetUpdated=True}"
@@ -41,13 +40,10 @@
                                       Command="{Binding ToggleAllCommand}" />
                         </StackPanel>
                         <ListBox x:Name="CandidateList" AutomationProperties.Name="Kandidat handoff" ItemsSource="{Binding Rows}"
-                                 IsEnabled="{Binding CanSelect}" BorderThickness="0" Background="Transparent"
+                                 IsEnabled="{Binding CanSelect}" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource TextBrush}"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                             <ListBox.ItemContainerStyle>
-                                <Style TargetType="ListBoxItem">
-                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                    <Setter Property="Padding" Value="3,7" />
-                                </Style>
+                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource CandidateRow}" />
                             </ListBox.ItemContainerStyle>
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
@@ -56,7 +52,7 @@
                                         <StackPanel Margin="4,0,0,0">
                                             <TextBlock Text="{Binding Candidate.Summary.Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                             <WrapPanel>
-                                                <TextBlock Text="{Binding Candidate.Summary.Id}" Style="{StaticResource MutedText}"
+                                                <TextBlock Text="{Binding Candidate.Summary.Id}" Style="{StaticResource MutedText}" FontFamily="{StaticResource DataFont}"
                                                            FontSize="12" Margin="0,0,8,0" />
                                                 <TextBlock Text="{Binding Candidate.Summary.Status}" Style="{StaticResource MutedText}"
                                                            FontSize="12" Margin="0,0,8,0" />
@@ -69,9 +65,8 @@
                         </ListBox>
                     </DockPanel>
                 </Border>
-                <Border Grid.Column="2" BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="1"
-                        Background="{DynamicResource SurfaceBrush}" CornerRadius="4">
-                    <DockPanel Margin="12">
+                <Border Grid.Column="2" Style="{StaticResource WorkPanel}">
+                    <DockPanel Margin="{StaticResource PanelInset}">
                         <StackPanel DockPanel.Dock="Top">
                             <TextBlock Text="Pratinjau" Style="{StaticResource SectionHeading}" Margin="0,0,0,8" />
                             <ComboBox x:Name="TemplatePicker" AutomationProperties.Name="Template handoff" MinHeight="34"
@@ -83,19 +78,20 @@
                         </StackPanel>
                         <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                             <WrapPanel>
-                                <Button x:Name="CopyHandoff" Content="Salin Markdown" Click="CopyMarkdown"
+                                <Button x:Name="CopyHandoff" Content="Salin Markdown" Click="CopyMarkdown" Style="{StaticResource PrimaryOutputAction}"
                                         IsEnabled="{Binding CanCopy}" MinHeight="34" Padding="12,4" Margin="0,0,6,0" />
                                 <Button x:Name="ExportHandoff" Content="Ekspor Markdown" Click="ExportMarkdown"
                                         IsEnabled="{Binding CanExport}" MinHeight="34" Padding="12,4" />
                             </WrapPanel>
                             <TextBlock x:Name="OutputFeedback" Text="{Binding Feedback, NotifyOnTargetUpdated=True}"
                                        TargetUpdated="LiveFeedback" AutomationProperties.LiveSetting="Polite"
-                                       Style="{StaticResource MutedText}" Margin="0,4,0,0" />
+                                       Style="{StaticResource OptionalFeedback}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <TextBox x:Name="Preview" AutomationProperties.Name="Pratinjau handoff"
-                                 Text="{Binding PreviewText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
-                                 Padding="8" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                                 HorizontalScrollBarVisibility="Disabled" />
+                        <Grid>
+                            <TextBox x:Name="Preview" AutomationProperties.Name="Pratinjau handoff" FontFamily="{StaticResource DataFont}"
+                                     Text="{Binding PreviewText, Mode=OneWay}" Style="{StaticResource PreviewSheet}" />
+                            <TextBlock Style="{StaticResource PreviewHint}" Text="Pilih tiket aktif untuk menampilkan Markdown." />
+                        </Grid>
                     </DockPanel>
                 </Border>
             </Grid>

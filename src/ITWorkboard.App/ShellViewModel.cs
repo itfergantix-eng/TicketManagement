@@ -73,9 +73,9 @@ internal sealed partial class ShellViewModel(
 
     public IReadOnlyList<AppearanceOption> AppearanceOptions { get; } =
     [
-        new(AppearanceMode.System, "Sistem"),
+        new(AppearanceMode.Dark, "Gelap"),
         new(AppearanceMode.Light, "Terang"),
-        new(AppearanceMode.Dark, "Gelap")
+        new(AppearanceMode.System, "Sistem")
     ];
 
     [ObservableProperty]

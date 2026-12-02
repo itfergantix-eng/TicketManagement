@@ -20,11 +20,12 @@ public partial class MainWindow
 
     private sealed record CardDrag(TicketSummary Ticket, ListBoxItem Card, string Token);
 
-    private void ShowDetail(TicketService tickets, TicketDetail detail)
+    private void ShowDetail(TicketService tickets, TicketDetail detail, bool byPointer)
     {
         editor = new TicketEditorView(tickets, detail, OnDetailSummaryChanged, CloseDetailFromEditor, ChangeStatus);
         DetailContent.Content = editor;
         LayoutDetail();
+        if (byPointer) WorkspaceMotion.Enter(DetailSurface, DetailOffset);
         _ = Dispatcher.BeginInvoke(editor.FocusFirstField);
     }
 
@@ -310,7 +311,11 @@ public partial class MainWindow
         if (ReferenceEquals(highlightedColumn, target)) return;
 
         highlightedColumn?.ClearValue(Border.BorderBrushProperty);
+        highlightedColumn?.ClearValue(Border.BackgroundProperty);
         highlightedColumn = target;
-        highlightedColumn?.SetResourceReference(Border.BorderBrushProperty, "FocusBrush");
+        if (target is null) return;
+        target.SetResourceReference(Border.BorderBrushProperty, "FocusBrush");
+        target.SetResourceReference(Border.BackgroundProperty, "SelectionBrush");
+        WorkspaceMotion.Feedback(target);
     }
 }

@@ -14,6 +14,7 @@ internal sealed partial class BoardSearchViewModel(
     TimeProvider clock) : ObservableObject, IDisposable
 {
     private CancellationTokenSource? pending;
+    private const int SearchDebounceMilliseconds = 80;
     private DateOnly lastDate;
     private bool batching;
     private bool disposed;
@@ -134,7 +135,7 @@ internal sealed partial class BoardSearchViewModel(
         {
             if (debounce)
             {
-                await Task.Delay(120, request.Token);
+                await Task.Delay(SearchDebounceMilliseconds, request.Token);
             }
 
             var criteria = Criteria();

@@ -74,9 +74,9 @@ public sealed partial class WorkboardDatabase : ITicketStore
         command.CommandText = "SELECT value FROM Settings WHERE key = 'theme';";
         return command.ExecuteScalar() switch
         {
-            null or "System" => AppearanceMode.System,
+            "System" => AppearanceMode.System,
             "Light" => AppearanceMode.Light,
-            "Dark" => AppearanceMode.Dark,
+            null or "Dark" => AppearanceMode.Dark,
             _ => throw new InvalidDataException("Pengaturan tema tidak dapat dibaca.")
         };
     }

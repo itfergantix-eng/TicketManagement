@@ -5,7 +5,10 @@
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Language="id-ID"
         FontFamily="{StaticResource InterfaceFont}" FontSize="14"
         Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}">
-    <StackPanel Margin="24">
+    <Grid Background="{DynamicResource AmbientBrush}">
+    <Border Style="{StaticResource GlassModalPanel}" Margin="14">
+        <Border.RenderTransform><ScaleTransform /></Border.RenderTransform>
+    <StackPanel>
         <Label Content="_Tiket" Target="{Binding ElementName=TicketPicker}" Foreground="{DynamicResource TextBrush}" />
         <ComboBox x:Name="TicketPicker" DisplayMemberPath="Label" SelectedValuePath="TicketId" MinHeight="34" />
         <Label Content="_Tanggal selesai (YYYY-MM-DD)" Target="{Binding ElementName=DateInput}" Margin="0,8,0,0"
@@ -19,4 +22,6 @@
                     Padding="14,4" Margin="8,0,0,0" />
         </StackPanel>
     </StackPanel>
+    </Border>
+    </Grid>
 </Window>

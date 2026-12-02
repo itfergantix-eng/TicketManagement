@@ -5,16 +5,21 @@
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Language="id-ID"
         FontFamily="{StaticResource InterfaceFont}" FontSize="14"
         Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}">
-    <StackPanel Margin="24">
-        <Label Content="_Judul tiket" Target="{Binding ElementName=TitleInput}" Padding="0"
-               Foreground="{DynamicResource TextBrush}" />
-        <TextBox x:Name="TitleInput" MinHeight="34" Margin="0,6,0,0" />
-        <TextBlock x:Name="Feedback" TextWrapping="Wrap" Foreground="{DynamicResource DangerTextBrush}"
-                   AutomationProperties.LiveSetting="Polite" Margin="0,6,0,12" />
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button x:Name="CancelButton" IsCancel="True" Content="Batal" MinHeight="34" Padding="14,4" />
-            <Button x:Name="SaveButton" IsDefault="True" Click="SaveTicket" Content="Simpan"
-                    MinHeight="34" Padding="14,4" Margin="8,0,0,0" />
-        </StackPanel>
-    </StackPanel>
+    <Grid Background="{DynamicResource AmbientBrush}">
+        <Border Style="{StaticResource GlassModalPanel}" Margin="14">
+            <Border.RenderTransform><ScaleTransform /></Border.RenderTransform>
+            <StackPanel>
+                <Label Content="_Judul tiket" Target="{Binding ElementName=TitleInput}" Padding="0"
+                       Foreground="{DynamicResource TextBrush}" />
+                <TextBox x:Name="TitleInput" MinHeight="34" Margin="0,6,0,0" Style="{StaticResource WorkspaceSearch}" />
+                <TextBlock x:Name="Feedback" TextWrapping="Wrap" Foreground="{DynamicResource DangerTextBrush}"
+                           AutomationProperties.LiveSetting="Polite" Margin="0,6,0,12" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="CancelButton" IsCancel="True" Content="Batal" MinHeight="34" Padding="14,4" />
+                    <Button x:Name="SaveButton" IsDefault="True" Click="SaveTicket" Content="Simpan" Style="{StaticResource PrimaryAction}"
+                            MinHeight="34" Padding="14,4" Margin="8,0,0,0" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
 </Window>

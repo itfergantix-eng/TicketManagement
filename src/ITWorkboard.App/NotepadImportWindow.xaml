@@ -5,7 +5,10 @@
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Language="id-ID"
         FontFamily="{StaticResource InterfaceFont}" FontSize="14"
         Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}">
-    <DockPanel Margin="20">
+    <Grid Background="{DynamicResource AmbientBrush}">
+    <Border Style="{StaticResource GlassModalPanel}" Margin="12">
+        <Border.RenderTransform><ScaleTransform /></Border.RenderTransform>
+    <DockPanel>
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
             <TextBlock Text="Pratinjau impor Notepad" Style="{StaticResource SectionHeading}" />
             <TextBlock Text="Tinjau teks asli dan tambahkan hanya rentang yang ingin dijadikan tiket."
@@ -70,4 +73,6 @@
             </DockPanel>
         </Grid>
     </DockPanel>
+    </Border>
+    </Grid>
 </Window>

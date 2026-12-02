@@ -15,7 +15,7 @@ public sealed class WorkboardDatabaseTests : IDisposable
     {
         var db = new WorkboardDatabase(Paths);
         db.Initialize();
-        Assert.Equal(AppearanceMode.System, db.ReadAppearance());
+        Assert.Equal(AppearanceMode.Dark, db.ReadAppearance());
         db.SaveAppearance(AppearanceMode.Dark);
 
         var restarted = new WorkboardDatabase(Paths);

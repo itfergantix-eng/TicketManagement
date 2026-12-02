@@ -1,11 +1,12 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:ITWorkboard.App">
     <FontFamily x:Key="InterfaceFont">Segoe UI Variable, Segoe UI</FontFamily>
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
     <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
 
     <Style x:Key="PageHeading" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontSize" Value="34" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="AutomationProperties.HeadingLevel" Value="Level1" />
     </Style>
@@ -15,16 +16,16 @@
         <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
     </Style>
     <Style x:Key="MutedText" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ReadableSecondaryBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style x:Key="Lane" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="Background" Value="{DynamicResource LaneBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource SeparatorBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="CornerRadius" Value="18" />
         <Setter Property="MinHeight" Value="260" />
-        <Setter Property="Margin" Value="0,0,10,0" />
+        <Setter Property="Margin" Value="8,0" />
     </Style>
     <Style x:Key="LaneTitle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="13" />
@@ -32,7 +33,7 @@
         <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
     </Style>
     <Style x:Key="LaneHeader" TargetType="Border">
-        <Setter Property="Padding" Value="12" />
+        <Setter Property="Padding" Value="12,14" />
         <Setter Property="BorderBrush" Value="{DynamicResource SeparatorBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="VerticalAlignment" Value="Top" />
@@ -53,37 +54,53 @@
         </Setter>
     </Style>
     <Style x:Key="NavigationItem" TargetType="ListBoxItem">
-        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="DockPanel.Dock" Value="Top" />
+        <Setter Property="Foreground" Value="{DynamicResource RailTextBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Margin" Value="2" />
-        <Setter Property="Padding" Value="10,9" />
-        <Setter Property="MinHeight" Value="38" />
-        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="MinHeight" Value="42" />
         <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
         <Setter Property="ToolTip" Value="{Binding Label}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="ItemBorder" CornerRadius="4" Padding="{TemplateBinding Padding}"
+                    <Border x:Name="ItemBorder" CornerRadius="10"
                             BorderBrush="Transparent" BorderThickness="1"
                             Background="{TemplateBinding Background}">
-                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                          VerticalAlignment="Center" />
+                        <Grid>
+                            <Border x:Name="ActiveLine" Width="3" Height="18" HorizontalAlignment="Left" Margin="3,0,0,0"
+                                    Opacity="0" Background="{DynamicResource RailFocusBrush}" CornerRadius="2" />
+                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center" />
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="ItemBorder" Property="BorderBrush"
-                                    Value="{DynamicResource ControlOutlineBrush}" />
+                            <Setter Property="Background" Value="{DynamicResource RailHoverBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
-                            <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
+                            <Setter Property="Background" Value="{DynamicResource RailSelectedBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource RailSelectedTextBrush}" />
                             <Setter Property="FontWeight" Value="SemiBold" />
+                            <Setter TargetName="ActiveLine" Property="Opacity" Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource RailFocusBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Page}" Value="{x:Static local:WorkboardPage.Settings}">
+                <Setter Property="DockPanel.Dock" Value="Bottom" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="Icon">
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="Padding" Value="4,10" />
+            </DataTrigger>
+        </Style.Triggers>
     </Style>
 </ResourceDictionary>
