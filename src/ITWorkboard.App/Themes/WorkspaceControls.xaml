@@ -164,7 +164,8 @@
                 <ControlTemplate TargetType="ComboBox">
                     <Grid>
                         <Border x:Name="Frame" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
-                                CornerRadius="{StaticResource ControlRadius}" Background="{TemplateBinding Background}">
+                                CornerRadius="{StaticResource ControlRadius}" Background="{TemplateBinding Background}"
+                                IsHitTestVisible="False">
                             <DockPanel Margin="{TemplateBinding Padding}">
                                 <TextBlock DockPanel.Dock="Right" FontSize="11" Margin="6,0,0,0"
                                            FontFamily="{StaticResource IconFont}" Text="&#xE70D;"
@@ -176,7 +177,8 @@
                                                   VerticalAlignment="Center" />
                             </DockPanel>
                         </Border>
-                        <ToggleButton Focusable="False" IsTabStop="False" ClickMode="Press"
+                        <ToggleButton x:Name="ToggleButton" Focusable="False" IsTabStop="False" OverridesDefaultStyle="True"
+                                      HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                       IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton"><Border Background="Transparent" /></ControlTemplate>

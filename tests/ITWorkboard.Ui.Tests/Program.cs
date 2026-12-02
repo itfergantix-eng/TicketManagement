@@ -139,7 +139,26 @@ internal static class Program
         process.Refresh();
         Console.WriteLine($"working set idle={process.WorkingSet64 / (1024.0 * 1024.0):F1} MiB");
         InspectBulk(window, VirtualKeyShort.KEY_2, "Laporan", "CopyReport", "Laporan IT ");
+        InspectReportDropdowns(window);
         InspectBulk(window, VirtualKeyShort.KEY_3, "AI Handoff", "CopyHandoff", "# General Task Review");
+    }
+
+    private static void InspectReportDropdowns(Window window)
+    {
+        string[] ids = ["PeriodPicker", "CategoryPicker", "DepartmentPicker", "PriorityPicker", "TemplatePicker", "FormatPicker"];
+        foreach (var id in ids)
+        {
+            var dropdown = ById(window, id);
+            var expand = dropdown.Patterns.ExpandCollapse.Pattern;
+            dropdown.Click();
+            WaitFor(() => expand.ExpandCollapseState.Value == ExpandCollapseState.Expanded ? dropdown : null,
+                $"{id} terbuka lewat klik pointer");
+            Keyboard.Type(VirtualKeyShort.ESC);
+            WaitFor(() => expand.ExpandCollapseState.Value == ExpandCollapseState.Collapsed ? dropdown : null,
+                $"{id} tertutup lewat Escape");
+            Thread.Sleep(120);
+        }
+        Console.WriteLine("Enam dropdown Laporan terbuka lewat klik dan tertutup lewat Escape.");
     }
 
     private static void InspectBulk(Window window, VirtualKeyShort shortcut, string page, string actionId, string marker)
