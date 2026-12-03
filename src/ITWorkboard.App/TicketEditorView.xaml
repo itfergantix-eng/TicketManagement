@@ -32,6 +32,8 @@
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding Multiline}" Value="True">
                                                                     <Setter Property="MinHeight" Value="64" />
+                                                                    <Setter Property="MaxHeight" Value="168" />
+                                                                    <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -69,13 +71,18 @@
             </DockPanel>
             <TextBlock x:Name="TicketMetadata" Style="{StaticResource MutedText}" Margin="0,4,0,0" />
             <TextBlock x:Name="CompletionTime" Style="{StaticResource MutedText}" />
-            <Button x:Name="StatusButton" Content="Pindah status" Click="OpenStatusMenu" HorizontalAlignment="Left"
-                    MinHeight="34" Padding="12,4" Margin="0,10,0,0" />
+            <WrapPanel Margin="0,10,0,0">
+                <Button x:Name="EditTicketButton" Content="Edit tiket" Click="EditTicket" Margin="0,0,8,0"
+                        MinHeight="34" Padding="12,4" />
+                <Button x:Name="StatusButton" Content="Pindah status" Click="OpenStatusMenu"
+                        MinHeight="34" Padding="12,4" />
+            </WrapPanel>
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
             <TextBlock x:Name="Feedback" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Margin="0,0,0,8" />
             <WrapPanel>
-                <Button Content="Simpan perubahan" Command="ApplicationCommands.Save" MinHeight="34" Padding="12,4" Margin="0,0,8,4" />
+                <Button Content="Simpan perubahan" Command="ApplicationCommands.Save" Style="{StaticResource PrimaryAction}"
+                        ToolTip="Simpan perubahan (Ctrl+S)" MinHeight="34" Padding="12,4" Margin="0,0,8,4" />
                 <Button x:Name="TrashButton" Click="MoveToTrash" Content="Pindah ke Sampah"
                         Foreground="{DynamicResource DangerTextBrush}" MinHeight="34" Padding="12,4" Margin="0,0,0,4" />
             </WrapPanel>
@@ -136,35 +143,44 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
             </TabItem>
-            <TabItem Header="Lampiran">
-                <Grid Margin="8">
-                    <ListBox x:Name="AttachmentList" AutomationProperties.Name="Daftar lampiran"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                             ItemContainerStyle="{StaticResource CandidateRow}" Background="Transparent" BorderThickness="0">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Right" Content="Buka" Click="OpenAttachment" Margin="8,0,0,0"
-                                            AutomationProperties.Name="{Binding FileName, StringFormat='Buka lampiran {0}'}" />
-                                    <TextBlock Text="{Binding FileName}" ToolTip="{Binding FileName}" TextTrimming="CharacterEllipsis"
-                                               VerticalAlignment="Center" />
-                                </DockPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                    <TextBlock Text="Belum ada lampiran." Margin="6" IsHitTestVisible="False">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding HasItems, ElementName=AttachmentList}" Value="False">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                </Grid>
+            <TabItem x:Name="AttachmentsTab" Header="Lampiran">
+                <DockPanel Margin="8">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <Button x:Name="AddDetailAttachmentButton" DockPanel.Dock="Right" Content="Tambah _file"
+                                Click="AddAttachments" AutomationProperties.Name="Tambah lampiran ke tiket"
+                                VerticalAlignment="Top" MinHeight="34" Margin="10,0,0,0" />
+                        <TextBlock Text="Maks. 5 file, 10 MiB per file, 25 MiB total." Style="{StaticResource MutedText}"
+                                   FontSize="12" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <Grid>
+                        <ListBox x:Name="AttachmentList" AutomationProperties.Name="Daftar lampiran"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 ItemContainerStyle="{StaticResource CandidateRow}" Background="Transparent" BorderThickness="0">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="Buka" Click="OpenAttachment" Margin="8,0,0,0"
+                                                AutomationProperties.Name="{Binding FileName, StringFormat='Buka lampiran {0}'}" />
+                                        <TextBlock Text="{Binding FileName}" ToolTip="{Binding FileName}" TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Text="Belum ada lampiran." Margin="6" IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasItems, ElementName=AttachmentList}" Value="False">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </DockPanel>
             </TabItem>
         </TabControl>
     </DockPanel>

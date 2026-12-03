@@ -629,5 +629,13 @@
             </StackPanel>
         </StackPanel>
         <Border x:Name="ThemeVeil" Background="{DynamicResource ThemeVeilBrush}" Opacity="0" IsHitTestVisible="False" />
+        <Canvas x:Name="CardDragLayer" IsHitTestVisible="False" ClipToBounds="True">
+            <Image x:Name="CardDragImage" Stretch="Fill" Visibility="Collapsed">
+                <Image.RenderTransform><TranslateTransform x:Name="CardDragOffset" /></Image.RenderTransform>
+                <Image.Effect>
+                    <DropShadowEffect Color="{DynamicResource ShadowColor}" BlurRadius="16" ShadowDepth="5" Opacity="0.40" />
+                </Image.Effect>
+            </Image>
+        </Canvas>
     </Grid>
 </Window>

@@ -31,11 +31,11 @@ internal sealed class TicketEditorForm
             new("Ringkasan",
             [
                 new(nameof(fields.Title), "Judul tiket", fields.Title),
+                new(nameof(fields.Description), "Deskripsi", fields.Description, true),
                 new(nameof(fields.Requester), "Peminta", fields.Requester),
                 new(nameof(fields.Department), "Departemen", fields.Department),
                 new(nameof(fields.Category), "Kategori atau proyek", fields.Category),
-                new(nameof(fields.DueDate), "Jatuh tempo (YYYY-MM-DD)", fields.DueDate),
-                new(nameof(fields.Description), "Deskripsi", fields.Description, true)
+                new(nameof(fields.DueDate), "Jatuh tempo (YYYY-MM-DD)", fields.DueDate)
             ]),
             new("Investigasi",
             [

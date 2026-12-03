@@ -34,17 +34,7 @@ public sealed class TicketService(ITicketStore store, TimeProvider clock, Func<s
     {
         var fields = Validate(new TicketFields(title, Description: description, KnownFacts: knownFacts));
         attachments ??= [];
-        if (attachments.Count > TicketAttachmentLimits.FileCount ||
-            attachments.Sum(attachment => (long)attachment.Content.Length) > TicketAttachmentLimits.TotalBytes)
-            throw new TicketInputException(nameof(TicketDetail.Attachments), "Maksimal 5 lampiran dengan ukuran total 25 MiB.");
-        foreach (var attachment in attachments)
-        {
-            if (attachment.FileName.Length > 255 || attachment.FileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
-                !TicketAttachmentLimits.SupportsExtension(Path.GetExtension(attachment.FileName).ToLowerInvariant()) ||
-                attachment.Content.Length is 0 or > TicketAttachmentLimits.FileBytes)
-                throw new TicketInputException(nameof(TicketDetail.Attachments),
-                    "Pilih gambar, PDF, LOG, atau TXT dengan ukuran antara 1 byte dan 10 MiB per file.");
-        }
+        ValidateAttachments(attachments);
         var now = Now();
         for (var attempt = 0; attempt < 8; attempt++)
         {
@@ -57,6 +47,30 @@ public sealed class TicketService(ITicketStore store, TimeProvider clock, Func<s
         }
 
         throw new InvalidOperationException("ID tiket belum dapat dibuat. Coba simpan lagi.");
+    }
+
+    public TicketAttachmentUpdate AddAttachments(string id, IReadOnlyList<NewTicketAttachment> attachments)
+    {
+        if (attachments.Count == 0)
+            throw new TicketInputException(nameof(TicketDetail.Attachments), "Pilih file untuk ditambahkan.");
+        ValidateAttachments(attachments);
+        return store.AddAttachments(id, attachments, Now())
+            ?? throw new InvalidOperationException("Tiket sudah berada di Sampah atau tidak tersedia.");
+    }
+
+    private static void ValidateAttachments(IReadOnlyList<NewTicketAttachment> attachments)
+    {
+        if (attachments.Count > TicketAttachmentLimits.FileCount ||
+            attachments.Sum(attachment => (long)attachment.Content.Length) > TicketAttachmentLimits.TotalBytes)
+            throw new TicketInputException(nameof(TicketDetail.Attachments), "Maksimal 5 lampiran dengan ukuran total 25 MiB.");
+        foreach (var attachment in attachments)
+        {
+            if (attachment.FileName.Length > 255 || attachment.FileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+                !TicketAttachmentLimits.SupportsExtension(Path.GetExtension(attachment.FileName).ToLowerInvariant()) ||
+                attachment.Content.Length is 0 or > TicketAttachmentLimits.FileBytes)
+                throw new TicketInputException(nameof(TicketDetail.Attachments),
+                    "Pilih gambar, PDF, LOG, atau TXT dengan ukuran antara 1 byte dan 10 MiB per file.");
+        }
     }
 
     public TicketSummary Save(string id, TicketFields fields) => store.UpdateTicket(id, Validate(fields), Now())

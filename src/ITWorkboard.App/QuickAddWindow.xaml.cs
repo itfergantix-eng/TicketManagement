@@ -1,18 +1,16 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using ITWorkboard.Core;
-using Microsoft.Win32;
 
 namespace ITWorkboard.App;
 
 public partial class QuickAddWindow : Window
 {
     private readonly TicketService tickets;
-    private readonly ObservableCollection<PendingFile> attachments = [];
+    private readonly ObservableCollection<AttachmentFiles.PendingFile> attachments = [];
     private bool saving;
 
     internal QuickAddWindow(TicketService tickets)
@@ -29,15 +27,14 @@ public partial class QuickAddWindow : Window
 
     private void ChooseAttachments(object sender, RoutedEventArgs e)
     {
-        const string supported = "*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif;*.pdf;*.log;*.txt";
-        var dialog = new OpenFileDialog { Filter = $"Lampiran yang didukung|{supported}", Multiselect = true, CheckFileExists = true };
-        if (dialog.ShowDialog(this) != true) return;
+        var selected = AttachmentFiles.Choose(this);
+        if (selected.Length == 0) return;
 
         try
         {
-            var paths = attachments.Select(file => file.Path).Concat(dialog.FileNames)
+            var paths = attachments.Select(file => file.Path).Concat(selected)
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            var files = ValidateAttachments(paths);
+            var files = AttachmentFiles.Validate(paths);
             attachments.Clear();
             foreach (var file in files) attachments.Add(file);
             Feedback.Text = "";
@@ -51,43 +48,12 @@ public partial class QuickAddWindow : Window
 
     private void RemoveAttachment(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { DataContext: PendingFile file })
+        if (sender is Button { DataContext: AttachmentFiles.PendingFile file })
         {
             attachments.Remove(file);
             AddAttachmentButton.Focus();
             Feedback.Text = "";
         }
-    }
-
-    private static PendingFile[] ValidateAttachments(string[] paths)
-    {
-        if (paths.Length > TicketAttachmentLimits.FileCount)
-            throw new TicketInputException(nameof(TicketDetail.Attachments), "Pilih maksimal 5 lampiran.");
-        var files = paths.Select(path =>
-        {
-            var file = new FileInfo(path);
-            if (!TicketAttachmentLimits.SupportsExtension(file.Extension.ToLowerInvariant()) ||
-                file.Length is 0 or > TicketAttachmentLimits.FileBytes)
-                throw new TicketInputException(nameof(TicketDetail.Attachments), $"Gunakan tipe yang didukung dan ukuran 1 byte–10 MiB untuk {file.Name}.");
-            return new PendingFile(file.FullName, file.Name, file.Length);
-        }).ToArray();
-        if (files.Sum(file => file.Size) > TicketAttachmentLimits.TotalBytes)
-            throw new TicketInputException(nameof(TicketDetail.Attachments), "Ukuran total lampiran melebihi 25 MiB.");
-        return files;
-    }
-
-    private static NewTicketAttachment[] ReadAttachments(string[] paths)
-    {
-        var files = ValidateAttachments(paths);
-        return files.Select(file =>
-        {
-            using var input = new FileStream(file.Path, FileMode.Open, FileAccess.Read, FileShare.Read);
-            if (input.Length != file.Size)
-                throw new TicketInputException(nameof(TicketDetail.Attachments), $"Ukuran {file.FileName} berubah. Coba simpan lagi.");
-            var content = new byte[(int)file.Size];
-            input.ReadExactly(content);
-            return new NewTicketAttachment(file.FileName, content);
-        }).ToArray();
     }
 
     private async Task SaveAsync()
@@ -110,7 +76,7 @@ public partial class QuickAddWindow : Window
         AutomationProperties.SetHelpText(AddAttachmentButton, "");
         try
         {
-            Created = await Task.Run(() => tickets.Create(title, description, context, ReadAttachments(paths)));
+            Created = await Task.Run(() => tickets.Create(title, description, context, AttachmentFiles.Read(paths)));
         }
         catch (TicketInputException error)
         {
@@ -165,5 +131,4 @@ public partial class QuickAddWindow : Window
         if (answer == MessageBoxResult.Yes) Dispatcher.BeginInvoke(async () => await SaveAsync());
     }
 
-    private sealed record PendingFile(string Path, string FileName, long Size);
 }

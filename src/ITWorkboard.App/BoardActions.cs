@@ -1,9 +1,11 @@
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using ITWorkboard.Core;
 
 namespace ITWorkboard.App;
@@ -14,6 +16,7 @@ public partial class MainWindow
     private TicketEditorView? editor;
     private bool windowCloseApproved;
     private Point dragOrigin;
+    private Point dragAnchor;
     private CardDrag? pendingDrag;
     private CardDrag? activeDrag;
     private Border? highlightedColumn;
@@ -232,6 +235,7 @@ public partial class MainWindow
                 is not ListBoxItem { DataContext: TicketSummary ticket } card) return;
 
         dragOrigin = e.GetPosition(this);
+        dragAnchor = e.GetPosition(card);
         pendingDrag = new CardDrag(ticket, card, Guid.NewGuid().ToString("N"));
     }
 
@@ -253,18 +257,70 @@ public partial class MainWindow
 
         pendingDrag = null;
         activeDrag = candidate;
+        var sourceOpacity = candidate.Card.Opacity;
         candidate.Card.QueryContinueDrag += CancelDragOnEscape;
+        candidate.Card.PreviewGiveFeedback += UpdateDragPreview;
         try
         {
+            if (ShowDragPreview(candidate.Card) && !SystemParameters.HighContrast)
+                candidate.Card.SetCurrentValue(OpacityProperty, sourceOpacity * 0.55);
             DragDrop.DoDragDrop(candidate.Card, new DataObject(CardDragFormat, candidate.Token), DragDropEffects.Move);
         }
         finally
         {
             candidate.Card.QueryContinueDrag -= CancelDragOnEscape;
+            candidate.Card.PreviewGiveFeedback -= UpdateDragPreview;
+            candidate.Card.SetCurrentValue(OpacityProperty, sourceOpacity);
+            CardDragImage.Visibility = Visibility.Collapsed;
+            CardDragImage.Source = null;
             activeDrag = null;
             HighlightColumn(null);
         }
     }
+
+    private bool ShowDragPreview(ListBoxItem card)
+    {
+        var size = card.RenderSize;
+        if (size.Width <= 0 || size.Height <= 0) return false;
+
+        var dpi = VisualTreeHelper.GetDpi(card);
+        var bounds = new Rect(size);
+        var visual = new DrawingVisual();
+        using (var drawing = visual.RenderOpen())
+            drawing.DrawRectangle(new VisualBrush(card) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = bounds }, null, bounds);
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(size.Width * dpi.DpiScaleX),
+            (int)Math.Ceiling(size.Height * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        bitmap.Freeze();
+        CardDragImage.Source = bitmap;
+        CardDragImage.Width = size.Width;
+        CardDragImage.Height = size.Height;
+        CardDragImage.Visibility = Visibility.Visible;
+        PositionDragPreview();
+        return true;
+    }
+
+    private void UpdateDragPreview(object sender, GiveFeedbackEventArgs e) => PositionDragPreview();
+
+    private void PositionDragPreview()
+    {
+        // WPF mouse coordinates can lag while the native drag loop owns mouse capture.
+        if (CardDragImage.Source is null || !GetCursorPos(out var cursor)) return;
+        var point = CardDragLayer.PointFromScreen(new Point(cursor.X, cursor.Y));
+        CardDragOffset.X = point.X - dragAnchor.X;
+        CardDragOffset.Y = point.Y - dragAnchor.Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CursorPosition
+    {
+        public int X;
+        public int Y;
+    }
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetCursorPos(out CursorPosition position);
 
     private static void CancelDragOnEscape(object sender, QueryContinueDragEventArgs e)
     {

@@ -5,6 +5,33 @@ namespace ITWorkboard.Storage;
 
 public sealed partial class WorkboardDatabase
 {
+    public TicketAttachmentUpdate? AddAttachments(string ticketId, IReadOnlyList<NewTicketAttachment> attachments,
+        DateTimeOffset timestamp)
+    {
+        using var connection = Open(paths.Database, SqliteOpenMode.ReadWrite);
+        using var transaction = connection.BeginTransaction();
+        using var command = WriteCommand(connection, transaction, ticketId, timestamp);
+        command.CommandText = $"""
+            UPDATE Tickets SET updated_at = $at WHERE id = $id AND deleted_at IS NULL
+            RETURNING {SummaryColumns};
+            """;
+        TicketSummary summary;
+        using (var reader = command.ExecuteReader())
+        {
+            if (!reader.Read()) return null;
+            summary = ReadSummary(reader);
+        }
+
+        var existing = ReadAttachmentMetadata(command);
+        if (existing.Count + attachments.Count > TicketAttachmentLimits.FileCount ||
+            existing.Sum(file => file.SizeInBytes) + attachments.Sum(file => (long)file.Content.Length) > TicketAttachmentLimits.TotalBytes)
+            throw new TicketInputException(nameof(TicketDetail.Attachments), "Maksimal 5 lampiran dengan ukuran total 25 MiB per tiket.");
+        InsertAttachments(connection, transaction, ticketId, attachments);
+        var updated = ReadAttachmentMetadata(command);
+        transaction.Commit();
+        return new TicketAttachmentUpdate(summary, updated);
+    }
+
     private static IReadOnlyList<TicketAttachment> ReadAttachmentMetadata(SqliteCommand command)
     {
         command.CommandText = """

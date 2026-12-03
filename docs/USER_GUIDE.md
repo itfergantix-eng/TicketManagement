@@ -3,15 +3,17 @@
 ## Quick Add, detail, dan Sampah
 
 1. Tekan **Ctrl+N** atau klik **Buat tiket**. Isi judul dan, jika perlu, tambahkan deskripsi serta konteks. Tekan **Enter** dari kolom judul atau klik **Simpan**. Tiket tersimpan sebagai TODO dan dipilih di Board. Deskripsi tampil di detail, dan konteks tampil sebagai **Fakta diketahui** di tab **Investigasi**.
-2. Pilih **Buka tiket** atau tekan **Enter** pada baris terpilih. Isi detail yang diperlukan dan tekan **Ctrl+S**. Isi jatuh tempo hanya jika diperlukan, dengan format `YYYY-MM-DD`.
+2. Klik ganda kartu, pilih **Buka tiket**, atau tekan **Enter** pada kartu terpilih. Di detail, pilih **Edit tiket** untuk langsung menuju deskripsi. Judul dan field lain bisa diedit dari tab terkait. Tekan **Simpan perubahan** atau **Ctrl+S**. Isi jatuh tempo hanya jika diperlukan, dengan format `YYYY-MM-DD`.
 3. Gunakan **Tambah catatan** untuk menyimpan catatan progres secara terpisah. Detail menampilkan catatan menurut waktu pencatatan.
 4. Pilih **Pindah ke Sampah** dari detail untuk menghapus lunak. Buka **Pengaturan → Sampah**, pilih tiket, lalu klik **Pulihkan** untuk mengembalikannya ke Board.
 
 Saat membuat tiket, gunakan **Tambah file** untuk memilih gambar, PDF, LOG, atau TXT. Batasnya lima file, 10 MiB per file, dan 25 MiB total. Gunakan **Lepas** untuk membatalkan pilihan sebelum menyimpan. Dari detail, buka tab **Lampiran** dan pilih **Buka**. Workboard membuka salinan file dengan aplikasi Windows dan menyimpan salinan awalnya di workspace.
 
+Untuk tiket yang sudah tersimpan, pilih **Lampiran → Tambah file** di detail. File tersimpan setelah kamu mengonfirmasi pilihan di dialog Windows. Perubahan judul, deskripsi, atau konteks tetap disimpan melalui **Simpan perubahan**.
+
 ## Kanban, status, dan histori
 
-- Seret kartu ke kolom TODO, IN PROGRESS, DEFER, atau DONE. Dari keyboard, fokuskan kartu dan tekan **Shift+F10**, pilih status dengan tombol panah, lalu tekan **Enter**. Menu **Pindah status** juga tersedia di panel detail.
+- Seret kartu ke kolom TODO, IN PROGRESS, DEFER, atau DONE. Pratinjau kartu mengikuti kursor, dan status berubah setelah kartu dilepas di kolom tujuan. Tekan **Esc** untuk membatalkan. Dari keyboard, fokuskan kartu dan tekan **Shift+F10**, pilih status dengan tombol panah, lalu tekan **Enter**. Menu **Pindah status** juga tersedia di panel detail.
 - Jika detail belum disimpan, tentukan apakah perubahan disimpan bersama status baru, dibuang, atau perpindahan dibatalkan. Draf catatan progres tetap tersedia sampai ditambahkan atau dibuang secara terpisah.
 - Panel detail tampil sebagai overlay pada jendela sempit dan berdampingan dengan Kanban pada lebar mulai 1440 DIP. Tab **Histori** menampilkan perubahan status, perpindahan ke dan dari Sampah, serta catatan progres.
 - Pindah ke DONE mencatat waktu dan data laporan saat itu. Buka kembali tiket dengan memindahkannya ke status lain. Histori penyelesaian sebelumnya tetap bisa dilihat.

@@ -123,6 +123,33 @@ public sealed class WorkboardDatabaseTests : IDisposable
     }
 
     [Fact]
+    public void AddAttachmentsChecksExistingLimitAndKeepsTicketFields()
+    {
+        var db = new WorkboardDatabase(Paths);
+        db.Initialize();
+        var service = new TicketService(db, TimeProvider.System);
+        var ticket = service.Create("Review KPI", "Isi deskripsi", "Konteks");
+        var added = service.AddAttachments(ticket.Id, [new("bukti.log", [42])]);
+        Assert.Equal(TicketStatuses.Todo, added.Summary.Status);
+        Assert.Equal("Isi deskripsi", service.Open(ticket.Id).Fields.Description);
+        var attachment = Assert.Single(added.Attachments);
+        Assert.Equal(new byte[] { 42 }, service.OpenAttachment(ticket.Id, attachment.Id));
+        Assert.Throws<TicketInputException>(() => service.AddAttachments(ticket.Id,
+            Enumerable.Range(1, 5).Select(i => new NewTicketAttachment($"{i}.log", [42])).ToArray()));
+        var unchanged = service.Open(ticket.Id, includeAttachments: true);
+        Assert.Equal(added.Summary, unchanged.Summary);
+        Assert.Equal(attachment, Assert.Single(unchanged.Attachments));
+        Assert.Single(unchanged.History);
+        using var connection = OpenLive();
+        Scalar(connection, "CREATE TRIGGER reject_new_attachment BEFORE INSERT ON TicketAttachments WHEN new.file_name = 'gagal.log' BEGIN SELECT RAISE(ABORT, 'fixture'); END;");
+        Assert.Throws<SqliteException>(() => service.AddAttachments(ticket.Id,
+            [new("sebagian.log", [1]), new("gagal.log", [2])]));
+        Assert.Equal(attachment, Assert.Single(service.Open(ticket.Id, includeAttachments: true).Attachments));
+        service.MoveToTrash(ticket.Id);
+        Assert.Throws<InvalidOperationException>(() => service.AddAttachments(ticket.Id, [new("ditolak.log", [42])]));
+    }
+
+    [Fact]
     public void ForeignKeysAreEnforcedOnEachConnection()
     {
         CreateVersionOne();

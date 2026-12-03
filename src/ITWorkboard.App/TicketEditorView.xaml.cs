@@ -47,6 +47,26 @@ public partial class TicketEditorView : UserControl
     internal string TicketId => current.Id;
     internal bool IsBusy => saving;
 
+    private void EditTicket(object sender, RoutedEventArgs e) => FocusField(nameof(TicketFields.Description));
+
+    private async void AddAttachments(object sender, RoutedEventArgs e)
+    {
+        if (saving || Window.GetWindow(this) is not { } owner) return;
+        var paths = AttachmentFiles.Choose(owner);
+        if (paths.Length == 0) return;
+
+        var id = TicketId;
+        if (await Write(() => tickets.AddAttachments(id, AttachmentFiles.Read(paths)), "Lampiran gagal ditambahkan.", result =>
+        {
+            AttachmentList.ItemsSource = result.Attachments;
+            ApplySummary(result.Summary);
+            SetFeedback($"{paths.Length} lampiran ditambahkan.", false);
+        }))
+        {
+            AddDetailAttachmentButton.Focus();
+        }
+    }
+
     private async void OpenAttachment(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: TicketAttachment attachment } button) return;
@@ -278,7 +298,8 @@ public partial class TicketEditorView : UserControl
     private void SetBusy(bool busy)
     {
         saving = busy;
-        EditorContent.IsEnabled = TrashButton.IsEnabled = CloseButton.IsEnabled = StatusButton.IsEnabled = !busy;
+        EditorContent.IsEnabled = TrashButton.IsEnabled = CloseButton.IsEnabled = StatusButton.IsEnabled =
+            EditTicketButton.IsEnabled = !busy;
         CommandManager.InvalidateRequerySuggested();
     }
 
@@ -291,6 +312,13 @@ public partial class TicketEditorView : UserControl
 
     private void FocusField(string field)
     {
+        if (field == nameof(TicketDetail.Attachments))
+        {
+            EditorContent.SelectedItem = AttachmentsTab;
+            AddDetailAttachmentButton.Focus();
+            return;
+        }
+
         EditorContent.SelectedIndex = field is nameof(ProgressNote.Body) or nameof(TicketFields.KnownFacts)
             or nameof(TicketFields.Blockers) or nameof(TicketFields.ExpectedOutcome) ? 1 : 0;
         EditorContent.UpdateLayout();

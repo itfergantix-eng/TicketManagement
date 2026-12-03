@@ -46,6 +46,7 @@ public sealed record TicketDetail(TicketSummary Summary, TicketFields Fields, IR
 
 public sealed record NewTicketAttachment(string FileName, byte[] Content);
 public sealed record TicketAttachment(string Id, string FileName, string Extension, long SizeInBytes);
+public sealed record TicketAttachmentUpdate(TicketSummary Summary, IReadOnlyList<TicketAttachment> Attachments);
 
 public static class TicketAttachmentLimits
 {
@@ -63,6 +64,7 @@ public interface ITicketStore
     TicketDetail? ReadTicket(string id, bool includeAttachments = false);
     bool TryInsertTicket(TicketSummary summary, string description, string knownFacts, IReadOnlyList<NewTicketAttachment> attachments);
     byte[]? ReadAttachment(string ticketId, string attachmentId);
+    TicketAttachmentUpdate? AddAttachments(string ticketId, IReadOnlyList<NewTicketAttachment> attachments, DateTimeOffset timestamp);
     TicketSummary? UpdateTicket(string id, TicketFields fields, DateTimeOffset timestamp);
     bool AppendNote(string id, ProgressNote note);
     TicketSummary? SetTrashed(string id, bool trashed, DateTimeOffset timestamp);
