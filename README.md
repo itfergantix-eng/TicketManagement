@@ -46,6 +46,7 @@ Buat ZIP portabel dan SHA-256 dengan `.\tools\Publish-Windows.ps1 -Version 0.1.0
 
 - [Arsitektur](docs/TECHNICAL_ARCHITECTURE.md) dan [skema data](docs/DATABASE_SCHEMA.md)
 - [Design system](docs/DESIGN_SYSTEM.md) dan [hasil audit UI](docs/UI_DESIGN_AUDIT.md)
+- [Hubungkan IT Workboard ke Codex atau klien MCP lain](docs/MCP.md)
 - [Roadmap](docs/DEVELOPMENT_ROADMAP.md), [changelog](CHANGELOG.md), dan [konteks pengembangan](prompt.md)
 
 Kontributor proyek dapat mengaktifkan hook atribusi dengan `git config --local core.hooksPath .githooks`.

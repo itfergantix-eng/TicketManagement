@@ -72,6 +72,7 @@ public sealed class WorkboardDatabaseTests : IDisposable
         var previous = new WorkboardDatabase(Paths, sql.ReadToEnd());
         previous.Initialize();
         var existing = new TicketService(previous, TimeProvider.System).Create("Tiket lama");
+        Assert.Empty(previous.ListTicketAttachments(existing.Id)!);
         var db = new WorkboardDatabase(Paths);
         db.Initialize();
         Assert.Single(Directory.GetFiles(Paths.Backups, "pre-migration-v2-*.db"));
@@ -84,6 +85,8 @@ public sealed class WorkboardDatabaseTests : IDisposable
         Assert.Empty(service.Open(ticket.Id).Attachments);
         var attachments = service.Open(ticket.Id, includeAttachments: true).Attachments;
         Assert.Equal(3, attachments.Count);
+        Assert.Equal(attachments, db.ListTicketAttachments(ticket.Id));
+        Assert.Empty(db.ListTicketAttachments(existing.Id)!);
         foreach (var attachment in attachments)
             Assert.Equal(files.Single(file => file.FileName == attachment.FileName).Content, service.OpenAttachment(ticket.Id, attachment.Id));
         Assert.Null(db.ReadAttachment(existing.Id, attachments[0].Id));
@@ -96,6 +99,7 @@ public sealed class WorkboardDatabaseTests : IDisposable
         {
             service.MoveToTrash(ticket.Id);
             Assert.Null(db.ReadAttachment(ticket.Id, attachments[0].Id));
+            Assert.Null(db.ListTicketAttachments(ticket.Id));
             using var preview = db.PreviewRestore(source, isJson);
             db.Restore(preview);
             Assert.Equal(attachments, service.Open(ticket.Id, includeAttachments: true).Attachments);

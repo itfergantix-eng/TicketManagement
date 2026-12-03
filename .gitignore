@@ -6,3 +6,4 @@ TestResults/
 *.user
 artifacts/
 /todo.txt
+/.codex/config.toml
