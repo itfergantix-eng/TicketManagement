@@ -7,7 +7,7 @@ namespace ITWorkboard.Storage;
 public sealed partial class WorkboardDatabase
 {
     private const int JsonLimit = 50 * 1024 * 1024;
-    private const int JsonVersion = 1;
+    private const int JsonVersionWithAttachments = 2;
     private static readonly Table[] Tables =
     [
         new("Tickets", "id,title,status,priority,requester,department,category,description,known_facts,blockers,expected_outcome,hrd_issue,hrd_action,resolution,created_at,updated_at,due_date,deleted_at", [14, 15, 17], [16, 17]),
@@ -15,10 +15,11 @@ public sealed partial class WorkboardDatabase
         new("TicketEvents", "event_id,ticket_id,kind,from_status,to_status,occurred_at", [0, 5], [3]),
         new("CompletionSnapshots", "event_id,title,requester,department,category,priority,hrd_issue,hrd_action,resolution", [0], []),
         new("Settings", "key,value", [], []),
-        new("NotepadImports", "ticket_id,batch_id,source_hash,entry_hash,first_line,last_line,imported_at,completion_event,completed_on", [4, 5, 6, 7], [7, 8])
+        new("NotepadImports", "ticket_id,batch_id,source_hash,entry_hash,first_line,last_line,imported_at,completion_event,completed_on", [4, 5, 6, 7], [7, 8]),
+        new("TicketAttachments", "id,ticket_id,file_name,extension,content", [], [], Blob: 4)
     ];
 
-    private sealed record Table(string Name, string Columns, int[] Integers, int[] Nullable)
+    private sealed record Table(string Name, string Columns, int[] Integers, int[] Nullable, int? Blob = null)
     {
         public string[] Fields { get; } = Columns.Split(',');
     }
@@ -45,13 +46,17 @@ public sealed partial class WorkboardDatabase
         using var connection = Open(paths.Database, SqliteOpenMode.ReadOnly);
         using var transaction = connection.BeginTransaction(deferred: true);
         VerifyBusinessData(connection, DefaultMigrations.Length, transaction);
+        using var attachmentCheck = connection.CreateCommand();
+        attachmentCheck.Transaction = transaction;
+        attachmentCheck.CommandText = "SELECT EXISTS(SELECT 1 FROM TicketAttachments);";
+        var hasAttachments = (long)attachmentCheck.ExecuteScalar()! != 0;
         using var content = new MemoryStream();
         using (var json = new Utf8JsonWriter(content))
         {
             json.WriteStartObject();
-            json.WriteNumber("formatVersion", JsonVersion);
+            json.WriteNumber("formatVersion", hasAttachments ? JsonVersionWithAttachments : 1);
             json.WriteString("savedAt", DateTimeOffset.UtcNow);
-            foreach (var table in Tables)
+            foreach (var table in hasAttachments ? Tables : Tables[..^1])
             {
                 json.WriteStartArray(table.Name);
                 using var command = connection.CreateCommand();
@@ -65,6 +70,7 @@ public sealed partial class WorkboardDatabase
                     {
                         if (reader.IsDBNull(index)) json.WriteNullValue();
                         else if (table.Integers.Contains(index)) json.WriteNumberValue(reader.GetInt64(index));
+                        else if (table.Blob == index) json.WriteBase64StringValue(reader.GetFieldValue<byte[]>(index));
                         else json.WriteStringValue(reader.GetString(index));
                     }
                     json.WriteEndArray();
@@ -146,7 +152,7 @@ public sealed partial class WorkboardDatabase
         attach.ExecuteNonQuery();
         using var transaction = target.BeginTransaction();
         foreach (var table in Tables.Reverse()) Execute(target, $"DELETE FROM main.{table.Name};", transaction);
-        var sourceTables = sourceVersion == 1 ? Tables[..^1] : Tables;
+        var sourceTables = Tables[..(4 + sourceVersion)];
         foreach (var table in sourceTables)
         {
             Execute(target, $"INSERT INTO main.{table.Name} ({table.Columns}) SELECT {table.Columns} FROM restore_source.{table.Name};",
@@ -165,10 +171,13 @@ public sealed partial class WorkboardDatabase
         var root = json.RootElement;
         if (root.ValueKind != JsonValueKind.Object)
             throw new InvalidDataException("Format ekspor JSON IT Workboard tidak valid.");
-        var properties = new HashSet<string>(Tables.Select(table => table.Name).Concat(["formatVersion", "savedAt"]), StringComparer.Ordinal);
+        if (!root.TryGetProperty("formatVersion", out var format) || format.ValueKind != JsonValueKind.Number ||
+            !format.TryGetInt32(out var version) || version is not (1 or JsonVersionWithAttachments))
+            throw new InvalidDataException("Format atau versi ekspor JSON IT Workboard tidak didukung.");
+
+        var sourceTables = version == 1 ? Tables[..^1] : Tables;
+        var properties = new HashSet<string>(sourceTables.Select(table => table.Name).Concat(["formatVersion", "savedAt"]), StringComparer.Ordinal);
         if (root.EnumerateObject().Any(property => !properties.Remove(property.Name)) || properties.Count != 0
-            || root.GetProperty("formatVersion").ValueKind != JsonValueKind.Number
-            || !root.GetProperty("formatVersion").TryGetInt32(out var version) || version != JsonVersion
             || root.GetProperty("savedAt").ValueKind != JsonValueKind.String
             || !root.GetProperty("savedAt").TryGetDateTimeOffset(out var savedAt))
         {
@@ -177,7 +186,7 @@ public sealed partial class WorkboardDatabase
 
         using var connection = Open(target, SqliteOpenMode.ReadWrite);
         using var transaction = connection.BeginTransaction();
-        foreach (var table in Tables)
+        foreach (var table in sourceTables)
         {
             var rows = root.GetProperty(table.Name);
             if (rows.ValueKind != JsonValueKind.Array) throw new InvalidDataException("Daftar data JSON tidak valid.");
@@ -207,6 +216,12 @@ public sealed partial class WorkboardDatabase
     private static object ReadJsonValue(JsonElement value, Table table, int index)
     {
         if (value.ValueKind == JsonValueKind.Null && table.Nullable.Contains(index)) return DBNull.Value;
+        if (table.Blob == index)
+        {
+            if (value.ValueKind == JsonValueKind.String && value.TryGetBytesFromBase64(out var bytes) &&
+                bytes.Length is > 0 and <= TicketAttachmentLimits.FileBytes) return bytes;
+            throw new InvalidDataException("Isi lampiran JSON tidak valid atau melebihi batas ukuran.");
+        }
         if (table.Integers.Contains(index))
         {
             if (value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var integer)) return integer;

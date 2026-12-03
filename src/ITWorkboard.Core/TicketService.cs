@@ -21,18 +21,36 @@ public sealed class TicketService(ITicketStore store, TimeProvider clock, Func<s
             DateOnly.FromDateTime(clock.GetLocalNow().DateTime), extra, cancellationToken);
     }
 
-    public TicketDetail Open(string id) => store.ReadTicket(id)
+    public TicketDetail Open(string id, bool includeAttachments = false) => store.ReadTicket(id, includeAttachments)
         ?? throw new InvalidOperationException("Tiket sudah berada di Sampah atau tidak tersedia.");
 
-    public TicketSummary Create(string title)
+    public byte[] OpenAttachment(string ticketId, string attachmentId) => store.ReadAttachment(ticketId, attachmentId)
+        ?? throw new InvalidOperationException("Lampiran sudah tidak tersedia.");
+
+    public TicketSummary Create(string title) => Create(title, "", "");
+
+    public TicketSummary Create(string title, string description, string knownFacts,
+        IReadOnlyList<NewTicketAttachment>? attachments = null)
     {
-        title = CleanTitle(title);
+        var fields = Validate(new TicketFields(title, Description: description, KnownFacts: knownFacts));
+        attachments ??= [];
+        if (attachments.Count > TicketAttachmentLimits.FileCount ||
+            attachments.Sum(attachment => (long)attachment.Content.Length) > TicketAttachmentLimits.TotalBytes)
+            throw new TicketInputException(nameof(TicketDetail.Attachments), "Maksimal 5 lampiran dengan ukuran total 25 MiB.");
+        foreach (var attachment in attachments)
+        {
+            if (attachment.FileName.Length > 255 || attachment.FileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+                !TicketAttachmentLimits.SupportsExtension(Path.GetExtension(attachment.FileName).ToLowerInvariant()) ||
+                attachment.Content.Length is 0 or > TicketAttachmentLimits.FileBytes)
+                throw new TicketInputException(nameof(TicketDetail.Attachments),
+                    "Pilih gambar, PDF, LOG, atau TXT dengan ukuran antara 1 byte dan 10 MiB per file.");
+        }
         var now = Now();
         for (var attempt = 0; attempt < 8; attempt++)
         {
             var id = generateId?.Invoke() ?? "IT-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(6));
-            var ticket = new TicketSummary(id, title, TicketStatuses.Todo, TicketPriority.Normal, now, now);
-            if (store.TryInsertTicket(ticket))
+            var ticket = new TicketSummary(id, fields.Title, TicketStatuses.Todo, TicketPriority.Normal, now, now);
+            if (store.TryInsertTicket(ticket, fields.Description, fields.KnownFacts, attachments))
             {
                 return ticket;
             }

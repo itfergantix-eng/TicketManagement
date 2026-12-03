@@ -175,5 +175,17 @@ public sealed partial class WorkboardDatabase
             """;
         if (Convert.ToInt64(command.ExecuteScalar()) != 0)
             throw new InvalidDataException("Referensi impor Notepad tidak konsisten.");
+        if (version < 3) return;
+
+        command.CommandText = """
+            SELECT EXISTS (
+                SELECT ticket_id FROM TicketAttachments GROUP BY ticket_id
+                HAVING count(*) > $maximumFiles OR sum(length(content)) > $maximumBytes
+            );
+            """;
+        command.Parameters.AddWithValue("$maximumFiles", TicketAttachmentLimits.FileCount);
+        command.Parameters.AddWithValue("$maximumBytes", TicketAttachmentLimits.TotalBytes);
+        if (Convert.ToInt64(command.ExecuteScalar()) != 0)
+            throw new InvalidDataException("Lampiran melebihi batas per tiket.");
     }
 }

@@ -21,12 +21,12 @@ public sealed class WorkboardDatabaseTests : IDisposable
         var restarted = new WorkboardDatabase(Paths);
         restarted.Initialize();
         using var connection = OpenLive();
-        Assert.Equal(2L, Scalar(connection, "PRAGMA user_version;"));
+        Assert.Equal(3L, Scalar(connection, "PRAGMA user_version;"));
         Assert.Equal("wal", Scalar(connection, "PRAGMA journal_mode;"));
         Assert.Equal("ok", Scalar(connection, "PRAGMA integrity_check;"));
         Assert.Equal(1L, Scalar(connection, "PRAGMA foreign_keys;"));
         Assert.Equal(2L, Scalar(connection, "PRAGMA synchronous;"));
-        Assert.Equal(6L, Scalar(connection, "SELECT count(*) FROM pragma_table_list WHERE strict = 1;"));
+        Assert.Equal(7L, Scalar(connection, "SELECT count(*) FROM pragma_table_list WHERE strict = 1;"));
         Assert.False(Directory.Exists(Paths.Backups));
         Assert.Equal(AppearanceMode.Dark, restarted.ReadAppearance());
     }
@@ -41,6 +41,81 @@ public sealed class WorkboardDatabaseTests : IDisposable
         db.SaveAppearance(AppearanceMode.Dark);
         db.SaveAppearance(mode);
         Assert.Equal(mode, new WorkboardDatabase(Paths).ReadAppearance());
+    }
+
+    [Fact]
+    public void CreateWithContextSavesDetailsAndHistoryTogether()
+    {
+        var db = new WorkboardDatabase(Paths);
+        db.Initialize();
+        var service = new TicketService(db, TimeProvider.System);
+        var created = service.Create(" Printer kantor ", " Kertas tidak keluar.\nAntrean menumpuk. ", " Terjadi setelah pemadaman. ");
+        var detail = new WorkboardDatabase(Paths).ReadTicket(created.Id)!;
+        Assert.Equal("Printer kantor", detail.Fields.Title);
+        Assert.Equal("Kertas tidak keluar.\nAntrean menumpuk.", detail.Fields.Description);
+        Assert.Equal("Terjadi setelah pemadaman.", detail.Fields.KnownFacts);
+        Assert.Equal(TicketStatuses.Todo, detail.Summary.Status);
+        Assert.Equal("CREATE", Assert.Single(detail.History).Kind);
+
+        using var connection = OpenLive();
+        Scalar(connection, "CREATE TRIGGER fail_history BEFORE INSERT ON TicketEvents BEGIN SELECT RAISE(ABORT, 'fixture'); END;");
+        Assert.Throws<SqliteException>(() => service.Create("Coba lagi", "Deskripsi", "Konteks"));
+        Assert.Equal(created.Id, Assert.Single(service.List(false)).Id);
+    }
+
+    [Fact]
+    public void AttachmentsSurviveVersionTwoUpgradeAndBackupRoundTrips()
+    {
+        var migration = typeof(WorkboardDatabase).Assembly.GetManifestResourceStream(
+            "ITWorkboard.Storage.Migrations.0002.sql")!;
+        using var sql = new StreamReader(migration);
+        var previous = new WorkboardDatabase(Paths, sql.ReadToEnd());
+        previous.Initialize();
+        var existing = new TicketService(previous, TimeProvider.System).Create("Tiket lama");
+        var db = new WorkboardDatabase(Paths);
+        db.Initialize();
+        Assert.Single(Directory.GetFiles(Paths.Backups, "pre-migration-v2-*.db"));
+        Assert.Empty(db.ReadTicket(existing.Id, includeAttachments: true)!.Attachments);
+
+        var service = new TicketService(db, TimeProvider.System);
+        NewTicketAttachment[] files =
+            [new("tampilan.png", [137, 80, 78, 71]), new("panduan.pdf", "%PDF-1.7"u8.ToArray()), new("diagnostik.log", "hello"u8.ToArray())];
+        var ticket = service.Create("Tiket dengan lampiran", "Deskripsi", "Konteks", files);
+        Assert.Empty(service.Open(ticket.Id).Attachments);
+        var attachments = service.Open(ticket.Id, includeAttachments: true).Attachments;
+        Assert.Equal(3, attachments.Count);
+        foreach (var attachment in attachments)
+            Assert.Equal(files.Single(file => file.FileName == attachment.FileName).Content, service.OpenAttachment(ticket.Id, attachment.Id));
+        Assert.Null(db.ReadAttachment(existing.Id, attachments[0].Id));
+
+        var sqliteBackup = Path.Combine(temp.FullName, "attachments.db");
+        var json = Path.Combine(temp.FullName, "attachments.json");
+        db.CreateBackup(sqliteBackup);
+        db.ExportJson(json);
+        foreach (var (source, isJson) in new[] { (sqliteBackup, false), (json, true) })
+        {
+            service.MoveToTrash(ticket.Id);
+            Assert.Null(db.ReadAttachment(ticket.Id, attachments[0].Id));
+            using var preview = db.PreviewRestore(source, isJson);
+            db.Restore(preview);
+            Assert.Equal(attachments, service.Open(ticket.Id, includeAttachments: true).Attachments);
+            foreach (var attachment in attachments)
+                Assert.Equal(files.Single(file => file.FileName == attachment.FileName).Content, service.OpenAttachment(ticket.Id, attachment.Id));
+        }
+    }
+
+    [Fact]
+    public void InvalidOrFailedAttachmentInsertLeavesNoPartialTicket()
+    {
+        var db = new WorkboardDatabase(Paths);
+        db.Initialize();
+        var service = new TicketService(db, TimeProvider.System);
+        Assert.Throws<TicketInputException>(() => service.Create("Invalid", "", "", [new("file.exe", [42])]));
+        using var connection = OpenLive();
+        Scalar(connection, "CREATE TRIGGER reject_attachment BEFORE INSERT ON TicketAttachments BEGIN SELECT RAISE(ABORT, 'fixture'); END;");
+        Assert.Throws<SqliteException>(() => service.Create("Roll back", "", "", [new("file.log", [42])]));
+        Assert.Empty(service.List(false));
+        Assert.Equal(0L, Scalar(connection, "SELECT count(*) FROM TicketEvents;"));
     }
 
     [Fact]

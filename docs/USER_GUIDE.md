@@ -2,10 +2,12 @@
 
 ## Quick Add, detail, dan Sampah
 
-1. Tekan **Ctrl+N** atau klik **Buat tiket**. Isi judul, lalu tekan **Enter**. Tiket tersimpan sebagai TODO dan dipilih di daftar Board.
+1. Tekan **Ctrl+N** atau klik **Buat tiket**. Isi judul dan, jika perlu, tambahkan deskripsi serta konteks. Tekan **Enter** dari kolom judul atau klik **Simpan**. Tiket tersimpan sebagai TODO dan dipilih di Board. Deskripsi tampil di detail, dan konteks tampil sebagai **Fakta diketahui** di tab **Investigasi**.
 2. Pilih **Buka tiket** atau tekan **Enter** pada baris terpilih. Isi detail yang diperlukan dan tekan **Ctrl+S**. Isi jatuh tempo hanya jika diperlukan, dengan format `YYYY-MM-DD`.
 3. Gunakan **Tambah catatan** untuk menyimpan catatan progres secara terpisah. Detail menampilkan catatan menurut waktu pencatatan.
 4. Pilih **Pindah ke Sampah** dari detail untuk menghapus lunak. Buka **Pengaturan → Sampah**, pilih tiket, lalu klik **Pulihkan** untuk mengembalikannya ke Board.
+
+Saat membuat tiket, gunakan **Tambah file** untuk memilih gambar, PDF, LOG, atau TXT. Batasnya lima file, 10 MiB per file, dan 25 MiB total. Gunakan **Lepas** untuk membatalkan pilihan sebelum menyimpan. Dari detail, buka tab **Lampiran** dan pilih **Buka**. Workboard membuka salinan file dengan aplikasi Windows dan menyimpan salinan awalnya di workspace.
 
 ## Kanban, status, dan histori
 
@@ -71,7 +73,7 @@ Hasil yang diharapkan — Halaman uji tercetak.
 - Buka **Pengaturan → Lokasi data** untuk melihat folder backup dan status terakhir. Aplikasi menyimpan hingga tujuh backup harian terverifikasi. Gunakan **Buat backup** untuk menyimpan salinan SQLite `.db` ke lokasi pilihan. Backup manual dan backup penjagaan sebelum migrasi, restore, atau impor berada di luar rotasi harian.
 - Gunakan **Pulihkan backup** atau **Pulihkan dari JSON**, lalu periksa jumlah tiket, jumlah catatan, dan waktu salinan. Konfirmasi untuk mengganti isi workspace. Salinan data lama dibuat di folder backup sebelum penggantian.
 - Jika database rusak dan workspace gagal dibuka, pilih **Pilih backup untuk pemulihan** pada layar startup. Setelah konfirmasi, data lama beserta file pendamping SQLite tersimpan dalam folder `quarantine-…` di root workspace. Jika proses terhenti, buka kembali aplikasi atau klik **Coba lagi**. Pertahankan folder karantina dan file `recovery.pending` selama pemulihan.
-- **Ekspor JSON** menyimpan seluruh workspace dalam kontrak versi 1. Batas ekspor dan impor JSON adalah 50 MiB. Untuk workspace yang lebih besar, gunakan backup SQLite. Jika versi database belum didukung, gunakan versi IT Workboard yang sesuai.
+- **Ekspor JSON** memakai kontrak versi 1 untuk workspace tanpa lampiran dan versi 2 jika ada lampiran. Batas ekspor dan impor JSON adalah 50 MiB. Untuk workspace yang lebih besar, gunakan backup SQLite. Jika versi database belum didukung, gunakan versi IT Workboard yang sesuai.
 
 ## Migrasi catatan Notepad
 

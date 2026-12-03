@@ -50,7 +50,7 @@ public sealed partial class WorkboardDatabase
         return ids;
     }
 
-    public TicketDetail? ReadTicket(string id)
+    public TicketDetail? ReadTicket(string id, bool includeAttachments = false)
     {
         using var connection = Open(paths.Database, SqliteOpenMode.ReadOnly);
         using var transaction = connection.BeginTransaction(deferred: true);
@@ -104,25 +104,34 @@ public sealed partial class WorkboardDatabase
             }
         }
 
-        return new TicketDetail(summary, fields, notes, history);
+        return new TicketDetail(summary, fields, notes, history)
+        {
+            Attachments = includeAttachments ? ReadAttachmentMetadata(command) : []
+        };
     }
 
-    public bool TryInsertTicket(TicketSummary summary)
+    public bool TryInsertTicket(TicketSummary summary, string description, string knownFacts,
+        IReadOnlyList<NewTicketAttachment> attachments)
     {
         using var connection = Open(paths.Database, SqliteOpenMode.ReadWrite);
         using var transaction = connection.BeginTransaction();
         using var command = WriteCommand(connection, transaction, summary.Id, summary.CreatedAt);
         command.CommandText = """
-            INSERT INTO Tickets (id, title, created_at, updated_at) VALUES ($id, $title, $at, $at)
+            INSERT INTO Tickets (id, title, description, known_facts, created_at, updated_at)
+            VALUES ($id, $title, $description, $knownFacts, $at, $at)
             ON CONFLICT(id) DO NOTHING;
             """;
         command.Parameters.AddWithValue("$title", summary.Title);
+        command.Parameters.AddWithValue("$description", description);
+        command.Parameters.AddWithValue("$knownFacts", knownFacts);
         if (command.ExecuteNonQuery() == 0)
         {
             return false;
         }
 
         AddEvent(command, "CREATE", null, TicketStatuses.Todo);
+        if (attachments.Count > 0)
+            InsertAttachments(connection, transaction, summary.Id, attachments);
         transaction.Commit();
         return true;
     }

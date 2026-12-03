@@ -6,7 +6,7 @@ namespace ITWorkboard.Storage;
 public sealed partial class WorkboardDatabase : ITicketStore
 {
     private static readonly string InitialMigration = LoadMigration("0001.sql");
-    private static readonly string[] DefaultMigrations = [InitialMigration, LoadMigration("0002.sql")];
+    private static readonly string[] DefaultMigrations = [InitialMigration, LoadMigration("0002.sql"), LoadMigration("0003.sql")];
     private readonly WorkspacePaths paths;
     private readonly IReadOnlyList<string> migrations;
     private readonly bool standardSchema;
@@ -181,10 +181,11 @@ public sealed partial class WorkboardDatabase : ITicketStore
             SELECT count(*) FROM pragma_table_list
             WHERE schema = 'main' AND type = 'table' AND strict = 1
                 AND (name IN ('Tickets', 'ProgressNotes', 'TicketEvents', 'CompletionSnapshots', 'Settings')
-                    OR ($version >= 2 AND name = 'NotepadImports'));
+                    OR ($version >= 2 AND name = 'NotepadImports')
+                    OR ($version >= 3 AND name = 'TicketAttachments'));
             """;
         command.Parameters.AddWithValue("$version", version);
-        if (Convert.ToInt32(command.ExecuteScalar()) != (version >= 2 ? 6 : 5))
+        if (Convert.ToInt32(command.ExecuteScalar()) != 4 + version)
         {
             throw new InvalidDataException("Tabel utama IT Workboard tidak lengkap. Simpan salinan folder data sebelum pemulihan.");
         }

@@ -39,13 +39,30 @@ public sealed record TicketEvent(long Id, string Kind, string? FromStatus, strin
 public sealed record TicketTransition(TicketSummary Summary, TicketEvent? Event);
 
 public sealed record TicketDetail(TicketSummary Summary, TicketFields Fields, IReadOnlyList<ProgressNote> Notes,
-    IReadOnlyList<TicketEvent> History);
+    IReadOnlyList<TicketEvent> History)
+{
+    public IReadOnlyList<TicketAttachment> Attachments { get; init; } = [];
+}
+
+public sealed record NewTicketAttachment(string FileName, byte[] Content);
+public sealed record TicketAttachment(string Id, string FileName, string Extension, long SizeInBytes);
+
+public static class TicketAttachmentLimits
+{
+    public const int FileCount = 5;
+    public const int FileBytes = 10 * 1024 * 1024;
+    public const int TotalBytes = 25 * 1024 * 1024;
+
+    public static bool SupportsExtension(string extension) =>
+        extension is ".png" or ".jpg" or ".jpeg" or ".webp" or ".bmp" or ".gif" or ".pdf" or ".log" or ".txt";
+}
 
 public interface ITicketStore
 {
     IReadOnlyList<TicketSummary> ListTickets(bool trashed);
-    TicketDetail? ReadTicket(string id);
-    bool TryInsertTicket(TicketSummary summary);
+    TicketDetail? ReadTicket(string id, bool includeAttachments = false);
+    bool TryInsertTicket(TicketSummary summary, string description, string knownFacts, IReadOnlyList<NewTicketAttachment> attachments);
+    byte[]? ReadAttachment(string ticketId, string attachmentId);
     TicketSummary? UpdateTicket(string id, TicketFields fields, DateTimeOffset timestamp);
     bool AppendNote(string id, ProgressNote note);
     TicketSummary? SetTrashed(string id, bool trashed, DateTimeOffset timestamp);

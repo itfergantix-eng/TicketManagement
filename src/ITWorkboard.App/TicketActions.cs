@@ -54,7 +54,7 @@ public partial class MainWindow
         TicketDetail detail;
         try
         {
-            detail = await Task.Run(() => tickets.Open(selected.Id));
+            detail = await Task.Run(() => tickets.Open(selected.Id, includeAttachments: true));
         }
         catch (Exception error) when (TicketUiErrors.IsStorageFailure(error))
         {

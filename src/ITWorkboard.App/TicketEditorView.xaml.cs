@@ -1,4 +1,7 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -35,6 +38,7 @@ public partial class TicketEditorView : UserControl
         history = [.. detail.History];
         BindForm();
         NotesList.ItemsSource = notes;
+        AttachmentList.ItemsSource = detail.Attachments;
         UpdateHeading();
         RefreshHistory();
         NoteInput.TextChanged += (_, _) => NoteError.Text = "";
@@ -42,6 +46,37 @@ public partial class TicketEditorView : UserControl
 
     internal string TicketId => current.Id;
     internal bool IsBusy => saving;
+
+    private async void OpenAttachment(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: TicketAttachment attachment } button) return;
+        button.IsEnabled = false;
+        var ticketId = TicketId;
+        try
+        {
+            var file = await Task.Run(() =>
+            {
+                if (!TicketAttachmentLimits.SupportsExtension(attachment.Extension))
+                    throw new InvalidOperationException("Tipe lampiran tidak didukung.");
+                var content = tickets.OpenAttachment(ticketId, attachment.Id);
+                var folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "ITWorkboard-attachments", Guid.NewGuid().ToString("N")));
+                var path = Path.Combine(folder.FullName, "Lampiran" + attachment.Extension);
+                File.WriteAllBytes(path, content);
+                if (attachment.Extension is ".log" or ".txt")
+                    return new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "notepad.exe")) { ArgumentList = { path } };
+                return new ProcessStartInfo(path) { UseShellExecute = true };
+            });
+            using var viewer = Process.Start(file);
+        }
+        catch (Exception error) when (TicketUiErrors.IsStorageFailure(error) || error is Win32Exception)
+        {
+            SetFeedback(TicketUiErrors.Message(error, "Lampiran gagal dibuka."), true);
+        }
+        finally
+        {
+            button.IsEnabled = true;
+        }
+    }
     internal bool HasDraft => Draft() != saved || !string.IsNullOrWhiteSpace(NoteInput.Text);
 
     private void BindForm()
