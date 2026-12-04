@@ -76,6 +76,9 @@ public sealed class TicketService(ITicketStore store, TimeProvider clock, Func<s
     public TicketSummary Save(string id, TicketFields fields) => store.UpdateTicket(id, Validate(fields), Now())
         ?? throw new InvalidOperationException("Tiket sudah berada di Sampah atau tidak tersedia.");
 
+    public TicketSummary SetDueDate(string id, DateOnly? dueDate) => store.UpdateDueDate(id, dueDate, Now())
+        ?? throw new InvalidOperationException("Tiket sudah berada di Sampah atau tidak tersedia.");
+
     public ProgressNote AddNote(string id, string body)
     {
         body = Clean(body, 16_000, nameof(ProgressNote.Body), "Catatan");

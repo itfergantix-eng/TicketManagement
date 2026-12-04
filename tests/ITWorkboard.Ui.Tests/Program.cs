@@ -144,6 +144,60 @@ internal static class Program
         InspectBulk(window, VirtualKeyShort.KEY_3, "AI Handoff", "CopyHandoff", "# General Task Review");
         InspectInsights(window);
         InspectStudio(window);
+        InspectTimeline(window);
+    }
+
+    private static void InspectTimeline(Window window)
+    {
+        var culture = System.Globalization.CultureInfo.GetCultureInfo("id-ID");
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var previous = today.AddDays(-1);
+        const string ticket = "Tiket uji 0001";
+        ById(window, "StudioTimelineMode").Click();
+        WaitFor(() => Count(window, "1 dari 1 tiket"), "Timeline memakai pilihan Insights yang sama");
+        var input = ById(window, "TimelineDateInput").AsTextBox();
+        WaitFor(() => input.Text == previous.ToString("yyyy-MM-dd") ? input : null, "tanggal tiket terpilih terbawa ke Timeline");
+
+        input.Text = "2026-02-30";
+        ById(window, "TimelineSaveDate").AsButton().Invoke();
+        WaitFor(() => ById(window, "DateError").Name.Contains("YYYY-MM-DD", StringComparison.Ordinal) ? window : null,
+            "Timeline menolak tanggal tidak valid");
+        var dayButton = WaitFor(() => window.FindFirstDescendant(criteria =>
+            criteria.ByControlType(ControlType.Button).And(criteria.ByName(previous.ToString("dddd, d MMMM yyyy", culture)))),
+            "tombol tanggal di header hari");
+        dayButton.AsButton().Invoke();
+        WaitFor(() => input.Text == previous.ToString("yyyy-MM-dd") ? input : null, "header hari mengisi tanggal");
+
+        var next = today.AddDays(14);
+        input.Text = next.ToString("yyyy-MM-dd");
+        ById(window, "TimelineSaveDate").AsButton().Invoke();
+        InDay(next);
+        ById(window, "TimelineNextWeek").AsButton().Invoke();
+        WaitFor(() => ById(window, "TimelineOutsideWeek").FindFirstDescendant(criteria => criteria.ByName(ticket)),
+            "tiket di luar minggu masih dapat dipilih");
+        ById(window, "TimelineGoToTicketWeek").AsButton().Invoke();
+        InDay(next);
+
+        ById(window, "StudioTableView").Click();
+        var table = ById(window, "StudioTicketTable");
+        var row = WaitFor(() => table.FindFirstDescendant(criteria => criteria.ByName(ticket)), "tiket yang dijadwalkan terlihat di Table");
+        WaitFor(() => row.FindFirstDescendant(criteria => criteria.ByName(next.ToString("yyyy-MM-dd"))), "tanggal baru terlihat di Table");
+        row.Focus();
+        Keyboard.Type(VirtualKeyShort.ENTER);
+        WaitFor(() => ById(window, "TicketHeading").Name == ticket ? window : null, "detail tiket terbuka dari Table");
+        ById(window, "StudioTimelineMode").Click();
+        WaitFor(() => ById(window, "TicketHeading").Name == ticket ? window : null, "detail tetap terbuka saat beralih ke Timeline");
+        ById(window, "CloseButton").AsButton().Invoke();
+        ById(window, "TimelineClearDate").AsButton().Invoke();
+        WaitFor(() => ById(window, "TimelineUnscheduled").FindFirstDescendant(criteria => criteria.ByName(ticket)),
+            "tanggal dihapus dan tiket pindah ke tanpa tanggal");
+        WaitFor(() => ById(window, "TimelineDateInput").AsTextBox().Text.Length == 0 ? window : null, "input tanggal ikut dikosongkan");
+        Console.WriteLine("Timeline memakai scope Studio, menjadwalkan dan menghapus tanggal, serta berbagi pilihan dan panel detail dengan Table.");
+
+        void InDay(DateOnly date) =>
+            WaitFor(() => window.FindFirstDescendant(criteria =>
+                    criteria.ByControlType(ControlType.List).And(criteria.ByName(date.ToString("dddd, d MMMM yyyy", culture))))
+                ?.FindFirstDescendant(criteria => criteria.ByName(ticket)), "tiket terlihat pada jalur tanggal yang benar");
     }
 
     private static void InspectStudio(Window window)

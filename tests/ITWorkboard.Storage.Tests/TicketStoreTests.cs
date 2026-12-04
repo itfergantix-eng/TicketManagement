@@ -53,6 +53,35 @@ public sealed partial class TicketStoreTests : IDisposable
     }
 
     [Fact]
+    public void SchedulingOnlyChangesTheDueDateAndRecencyAndCanClearTheDate()
+    {
+        var service = new TicketService(Open(), clock);
+        var initial = service.Create("Printer");
+        var fields = new TicketFields("Printer HR", TicketPriority.High, "Peminta contoh", "HRD",
+            "Perangkat", Description: "Cetak tidak keluar", KnownFacts: "Lampu menyala");
+        service.Save(initial.Id, fields);
+        var note = service.AddNote(initial.Id, "Cek antrean");
+        clock.Advance();
+
+        service.SetDueDate(initial.Id, new DateOnly(2026, 12, 8));
+        var reopened = new TicketService(Open(), clock);
+        var scheduled = reopened.Open(initial.Id);
+        Assert.Equal(fields with { DueDate = "2026-12-08" }, scheduled.Fields);
+        Assert.Equal("2026-12-08", scheduled.Summary.DueDate);
+        Assert.Equal(clock.GetUtcNow(), scheduled.Summary.UpdatedAt);
+        Assert.Equal(note, Assert.Single(scheduled.Notes));
+        Assert.Equal("CREATE", EventKinds());
+
+        clock.Advance();
+        Assert.Equal(scheduled.Summary, reopened.SetDueDate(initial.Id, new DateOnly(2026, 12, 8)));
+        var cleared = reopened.SetDueDate(initial.Id, null);
+        Assert.Empty(cleared.DueDate);
+        Assert.Equal(fields, new TicketService(Open(), clock).Open(initial.Id).Fields);
+        reopened.MoveToTrash(initial.Id);
+        Assert.Throws<InvalidOperationException>(() => reopened.SetDueDate(initial.Id, new DateOnly(2026, 12, 9)));
+    }
+
+    [Fact]
     public void TrashAndRestoreKeepTheSameTicketAndHistory()
     {
         var service = new TicketService(Open(), clock);

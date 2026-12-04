@@ -10,7 +10,8 @@ Aplikasi Windows untuk mencatat pekerjaan IT, melacak tiket di Workboard Studio,
 
 ## Yang bisa dikerjakan
 
-- **Kelola tiket di Studio.** Beralih antara Board Kanban dan Table dengan pencarian, filter, urutan, tiket terpilih, dan panel detail yang sama. Buat tiket dengan Ctrl+N, seret kartu antarstatus di Board, dan simpan catatan progres serta riwayat status. Tekan Ctrl+F untuk mencari atau Ctrl+K untuk membuka palet perintah.
+- **Kelola tiket di Studio.** Beralih antara Board Kanban, Table, dan Timeline dengan pencarian, filter, tiket terpilih, dan panel detail yang sama. Buat tiket dengan Ctrl+N, seret kartu antarstatus di Board, dan simpan catatan progres serta riwayat status. Tekan Ctrl+F untuk mencari atau Ctrl+K untuk membuka palet perintah.
+- **Atur jatuh tempo di Timeline.** Lihat jadwal per minggu dan tiket yang belum memiliki tanggal atau berada di luar minggu yang dipilih. Pilih tiket, klik hari pada kalender atau isi tanggal, lalu simpan. Kamu juga bisa menghapus tanggal dari Timeline.
 - **Tinjau pekerjaan di Insights.** Lihat tiket yang dibuat dan selesai per minggu, usia backlog, dan tiket terlambat. Pilih batang atau angka untuk membuka kelompok tiketnya di Board atau Table.
 - **Susun laporan IT.** Pilih penyelesaian dari minggu, bulan, atau rentang tanggal tertentu. Tinjau hasil sebelum menyalin teks atau mengekspor Markdown dan CSV.
 - **Siapkan konteks untuk AI.** Pilih tiket aktif dan buat dokumen Markdown secara offline. Peminta dan departemen disembunyikan secara default. Kamu menentukan sendiri ke mana hasilnya dibagikan.

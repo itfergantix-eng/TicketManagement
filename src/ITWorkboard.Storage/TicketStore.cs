@@ -143,6 +143,20 @@ public sealed partial class WorkboardDatabase
         return UpdateFields(command, fields);
     }
 
+    public TicketSummary? UpdateDueDate(string id, DateOnly? dueDate, DateTimeOffset timestamp)
+    {
+        using var connection = Open(paths.Database, SqliteOpenMode.ReadWrite);
+        using var command = WriteCommand(connection, null, id, timestamp);
+        command.CommandText = $"""
+            UPDATE Tickets SET due_date = $dueDate,
+                updated_at = CASE WHEN due_date IS $dueDate THEN updated_at ELSE $at END
+            WHERE id = $id AND deleted_at IS NULL RETURNING {SummaryColumns};
+            """;
+        command.Parameters.AddWithValue("$dueDate", (object?)FormatDate(dueDate) ?? DBNull.Value);
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? ReadSummary(reader) : null;
+    }
+
     private static TicketSummary? UpdateFields(SqliteCommand command, TicketFields fields)
     {
         command.CommandText = $"""

@@ -66,6 +66,7 @@ public interface ITicketStore
     byte[]? ReadAttachment(string ticketId, string attachmentId);
     TicketAttachmentUpdate? AddAttachments(string ticketId, IReadOnlyList<NewTicketAttachment> attachments, DateTimeOffset timestamp);
     TicketSummary? UpdateTicket(string id, TicketFields fields, DateTimeOffset timestamp);
+    TicketSummary? UpdateDueDate(string id, DateOnly? dueDate, DateTimeOffset timestamp);
     bool AppendNote(string id, ProgressNote note);
     TicketSummary? SetTrashed(string id, bool trashed, DateTimeOffset timestamp);
     TicketTransition? ChangeStatus(string id, string targetStatus, TicketFields? draft, DateTimeOffset timestamp);

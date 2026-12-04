@@ -18,7 +18,7 @@ public enum WorkboardPage
 
 public sealed record NavigationOption(WorkboardPage Page, string Label, string Icon);
 public sealed record AppearanceOption(AppearanceMode Mode, string Label);
-public enum StudioView { Board, Table }
+public enum StudioView { Board, Table, Timeline }
 
 internal sealed partial class ShellViewModel(
     string[] args,
@@ -54,13 +54,27 @@ internal sealed partial class ShellViewModel(
     public bool IsExporting => reports?.IsExporting == true || handoff?.IsExporting == true;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBoardView), nameof(IsTableView))]
+    [NotifyPropertyChangedFor(nameof(IsBoardView), nameof(IsTableView), nameof(IsTimelineView))]
     public partial StudioView StudioMode { get; set; }
     public bool IsBoardView => StudioMode == StudioView.Board;
     public bool IsTableView => StudioMode == StudioView.Table;
+    public bool IsTimelineView => StudioMode == StudioView.Timeline;
+    public StudioTimelineViewModel Timeline { get; } = new(TimeProvider.System);
 
     [ObservableProperty]
     public partial IReadOnlyList<TicketSummary> StudioTickets { get; private set; } = [];
+
+    partial void OnStudioModeChanged(StudioView value)
+    {
+        if (value != StudioView.Timeline) return;
+        Timeline.Apply(StudioTickets);
+        if (SelectedTicket is { } ticket && TimelineWeek.DueDateOf(ticket) is { } date) Timeline.ShowDate(date);
+    }
+
+    partial void OnStudioTicketsChanged(IReadOnlyList<TicketSummary> value)
+    {
+        if (IsTimelineView) Timeline.Apply(value);
+    }
 
     [ObservableProperty]
     public partial TicketSummary? SelectedTicket { get; set; }
@@ -360,7 +374,7 @@ internal sealed partial class ShellViewModel(
         lease?.Dispose();
     }
 
-    public async Task UpdateTicketLists(TicketSummary summary)
+    public async Task UpdateTicketLists(TicketSummary summary, bool select = true)
     {
         var active = ActiveTickets.FirstOrDefault(ticket => ticket.Id == summary.Id);
         var trash = TrashedTickets.FirstOrDefault(ticket => ticket.Id == summary.Id);
@@ -395,7 +409,7 @@ internal sealed partial class ShellViewModel(
 
         list.Insert(index, summary);
         RefreshVisibleInsights();
-        if (!isTrashed) SelectedTicket = summary;
+        if (!isTrashed && (select || SelectedTicket?.Id == summary.Id)) SelectedTicket = summary;
         await Task.WhenAll(Board.Refresh(), RefreshBackup(afterMutation: true));
     }
 

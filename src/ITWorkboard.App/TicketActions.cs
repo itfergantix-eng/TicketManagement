@@ -47,6 +47,9 @@ public partial class MainWindow
     internal Task OpenInsightTicket(TicketSummary ticket, Action returnFocus, bool byPointer) =>
         OpenTicketDetail(ticket, WorkboardPage.Insights, byPointer, returnFocus);
 
+    internal Task OpenTimelineTicket(TicketSummary ticket, bool byPointer) =>
+        OpenTicketDetail(ticket, WorkboardPage.Board, byPointer);
+
     private async Task OpenTicketDetail(TicketSummary selected, WorkboardPage page, bool byPointer, Action? returnFocus = null)
     {
         if (!CanUseTickets || model.TicketService is not { } tickets) return;

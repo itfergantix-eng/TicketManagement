@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -114,6 +115,28 @@ public partial class TicketEditorView : UserControl
     private async void SaveDraft(object sender, ExecutedRoutedEventArgs e) => await SaveChanges();
     private async void CloseByCommand(object sender, ExecutedRoutedEventArgs e) => await close();
     private async void CloseDetail(object sender, RoutedEventArgs e) => await close();
+
+    internal async Task<TicketSummary?> SetTimelineDueDate(DateOnly? date)
+    {
+        var proposed = date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
+        if (form.DueDate != saved.DueDate && form.DueDate != proposed &&
+            MessageBox.Show(Window.GetWindow(this), "Ganti draf tanggal di detail dengan tanggal dari Timeline?",
+                "Draf jatuh tempo", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+        {
+            return null;
+        }
+
+        TicketSummary? updated = null;
+        await Write(() => tickets.SetDueDate(TicketId, date), "Jatuh tempo gagal disimpan.", summary =>
+        {
+            saved = saved with { DueDate = summary.DueDate };
+            form.DueDate = summary.DueDate;
+            current = updated = summary;
+            UpdateHeading();
+            SetFeedback("Jatuh tempo diperbarui dari Timeline.", false);
+        });
+        return updated;
+    }
 
     private Task<bool> SaveChanges()
     {

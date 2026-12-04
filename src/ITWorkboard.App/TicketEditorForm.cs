@@ -57,6 +57,11 @@ internal sealed class TicketEditorForm
     public IReadOnlyList<TicketFieldSection> SummarySections => [Sections[0], Sections[2]];
     public IReadOnlyList<TicketFieldSection> InvestigationSections => [Sections[1]];
     public TicketPriority[] Priorities { get; } = Enum.GetValues<TicketPriority>();
+    public string DueDate
+    {
+        get => Value(nameof(TicketFields.DueDate));
+        set => values[nameof(TicketFields.DueDate)].Value = value;
+    }
 
     public TicketFields ToFields(TicketPriority priority) => new(
         Value(nameof(TicketFields.Title)), priority, Value(nameof(TicketFields.Requester)), Value(nameof(TicketFields.Department)),

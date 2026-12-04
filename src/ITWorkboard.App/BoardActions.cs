@@ -140,7 +140,7 @@ public partial class MainWindow
         }
     }
 
-    private void FocusBoardSelection(bool moveFocus = true)
+    internal void FocusBoardSelection(bool moveFocus = true)
     {
         _ = Dispatcher.BeginInvoke(() =>
         {
@@ -169,6 +169,36 @@ public partial class MainWindow
         if (sender is not RadioButton { Tag: StudioView mode } || mode == model.StudioMode) return;
         model.StudioMode = mode;
         FocusBoardSelection(moveFocus: false);
+    }
+
+    internal async Task ScheduleTimelineTicket(TicketSummary ticket, DateOnly? date)
+    {
+        if (!CanUseTickets || model.TicketService is not { } tickets) return;
+        var activeEditor = editor?.TicketId == ticket.Id ? editor : null;
+        model.IsTicketBusy = true;
+        try
+        {
+            var summary = activeEditor is null
+                ? await Task.Run(() => tickets.SetDueDate(ticket.Id, date))
+                : await activeEditor.SetTimelineDueDate(date);
+            if (summary is null) return;
+
+            var reveal = model.IsTimelineView && model.SelectedTicket?.Id == ticket.Id;
+            if (reveal && date is { } scheduled) model.Timeline.ShowDate(scheduled);
+            await model.UpdateTicketLists(summary, select: false);
+            model.TicketFeedback = date.HasValue
+                ? $"Jatuh tempo {ticket.Id} diatur ke {summary.DueDate}."
+                : $"Jatuh tempo {ticket.Id} dihapus.";
+            if (reveal && model.IsTimelineView) FocusBoardSelection(moveFocus: false);
+        }
+        catch (Exception error) when (TicketUiErrors.IsStorageFailure(error))
+        {
+            model.TicketFeedback = TicketUiErrors.Message(error, "Jatuh tempo gagal disimpan.");
+        }
+        finally
+        {
+            model.IsTicketBusy = false;
+        }
     }
 
     internal async Task OpenInsightInStudio(InsightSegment segment, string? ticketId, StudioView view)

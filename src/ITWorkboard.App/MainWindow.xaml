@@ -426,6 +426,7 @@
                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StudioTable}"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                 Visibility="{Binding IsTableView, Converter={StaticResource VisibleWhenTrue}}" />
+                <local:StudioTimelineView Visibility="{Binding IsTimelineView, Converter={StaticResource VisibleWhenTrue}}" />
                 </Grid>
             </DockPanel>
         </DataTemplate>
@@ -652,6 +653,9 @@
                             <RadioButton x:Name="StudioTableView" Style="{StaticResource StudioModeChoice}" GroupName="StudioMode"
                                          Content="Table" Tag="{x:Static local:StudioView.Table}" Checked="ShowStudioMode"
                                          IsChecked="{Binding IsTableView, Mode=OneWay}" />
+                            <RadioButton x:Name="StudioTimelineMode" Style="{StaticResource StudioModeChoice}" GroupName="StudioMode"
+                                         Content="Timeline" Tag="{x:Static local:StudioView.Timeline}" Checked="ShowStudioMode"
+                                         IsChecked="{Binding IsTimelineView, Mode=OneWay}" />
                         </StackPanel>
                         <TextBlock x:Name="PageHeading" AutomationProperties.AutomationId="PageHeading"
                                    Text="{Binding PageTitle}" Style="{StaticResource PageHeading}" />
