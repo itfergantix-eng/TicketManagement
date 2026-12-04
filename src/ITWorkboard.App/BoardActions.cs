@@ -12,6 +12,8 @@ namespace ITWorkboard.App;
 public partial class MainWindow
 {
     private TicketEditorView? editor;
+    private WorkboardPage detailPage;
+    private Action? detailReturnFocus;
     private bool windowCloseApproved;
     private Point dragOrigin;
     private Point dragAnchor;
@@ -22,13 +24,15 @@ public partial class MainWindow
 
     private sealed record CardDrag(TicketSummary Ticket, ListBoxItem Card);
 
-    private void ShowDetail(TicketService tickets, TicketDetail detail, bool byPointer)
+    private void ShowDetail(TicketService tickets, TicketDetail detail, bool byPointer, WorkboardPage page, Action? returnFocus)
     {
         editor = new TicketEditorView(tickets, detail, OnDetailSummaryChanged, CloseDetailFromEditor, ChangeStatus);
+        detailPage = page;
+        detailReturnFocus = returnFocus;
         DetailContent.Content = editor;
         LayoutDetail();
         if (byPointer) WorkspaceMotion.Enter(DetailSurface, DetailOffset);
-        _ = Dispatcher.BeginInvoke(editor.FocusFirstField);
+        if (model.SelectedPage == page) _ = Dispatcher.BeginInvoke(editor.FocusFirstField);
     }
 
     private void OnDetailSummaryChanged(TicketSummary summary)
@@ -36,7 +40,9 @@ public partial class MainWindow
         _ = model.UpdateTicketLists(summary);
         if (summary.DeletedAt.HasValue)
         {
-            model.TicketFeedback = $"Tiket {summary.Id} dipindah ke Sampah.";
+            var message = $"Tiket {summary.Id} dipindah ke Sampah.";
+            if (detailPage == WorkboardPage.Insights) model.InsightsTicketFeedback = message;
+            else model.TicketFeedback = message;
             ClearDetail();
         }
     }
@@ -53,15 +59,18 @@ public partial class MainWindow
     private void ClearDetail()
     {
         editor = null;
+        detailReturnFocus = null;
         DetailContent.Content = null;
         LayoutDetail();
     }
 
     private async Task CloseDetailFromEditor()
     {
+        var returnFocus = detailReturnFocus;
         if (await TryCloseDetail())
         {
-            FocusBoardSelection();
+            if (model.SelectedPage == WorkboardPage.Insights) returnFocus?.Invoke();
+            else FocusBoardSelection();
         }
     }
 
@@ -92,7 +101,7 @@ public partial class MainWindow
 
     private void LayoutDetail()
     {
-        var show = editor is not null && model.SelectedPage == WorkboardPage.Board;
+        var show = editor is not null && model.SelectedPage == detailPage;
         var docked = show && ActualWidth >= 1440;
         var overlay = show && !docked;
         Grid.SetColumn(DetailSurface, docked ? 1 : 0);

@@ -33,6 +33,7 @@ internal static class ReferenceFixture
             INSERT INTO CompletionSnapshots (event_id,title,requester,department,category,priority,hrd_issue,hrd_action,resolution)
             SELECT e.event_id,t.title,t.requester,t.department,t.category,t.priority,t.hrd_issue,t.hrd_action,t.resolution
             FROM TicketEvents e JOIN Tickets t ON t.id=e.ticket_id WHERE e.to_status='DONE';
+            UPDATE Tickets SET due_date=$yesterday WHERE id='IT-000000000001';
             WITH RECURSIVE sequence(i) AS (VALUES(1) UNION ALL SELECT i + 1 FROM sequence WHERE i < 25000)
             INSERT INTO ProgressNotes (id,ticket_id,body,created_at)
             SELECT printf('00000000-0000-0000-0000-%012X',i),printf('IT-%012X',1+(i-1)/5),
@@ -40,6 +41,8 @@ internal static class ReferenceFixture
             FROM sequence;
             """;
         write.Parameters.AddWithValue("$at", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        write.Parameters.AddWithValue("$yesterday", DateTime.Today.AddDays(-1).ToString("yyyy-MM-dd",
+            System.Globalization.CultureInfo.InvariantCulture));
         write.ExecuteNonQuery();
         transaction.Commit();
     }

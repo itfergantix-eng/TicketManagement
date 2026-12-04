@@ -69,6 +69,50 @@ public sealed partial class TicketStoreTests
     }
 
     [Fact]
+    public void InsightsKeepsWeeklyCompletionMembershipAndUsesCurrentTicketsForDrillDown()
+    {
+        var store = Open();
+        var clock = new ReportClock(new DateTimeOffset(2026, 11, 29, 15, 0, 0, TimeSpan.Zero));
+        var tickets = new TicketService(store, clock);
+        var repeated = tickets.Create("Printer");
+        var dueToday = tickets.Create("Switch");
+        tickets.Save(dueToday.Id, new TicketFields("Switch", DueDate: "2026-12-03"));
+        var removed = tickets.Create("Monitor");
+        tickets.ChangeStatus(removed.Id, TicketStatuses.Done);
+        tickets.MoveToTrash(removed.Id);
+        tickets.ChangeStatus(repeated.Id, TicketStatuses.Done);
+        tickets.ChangeStatus(repeated.Id, TicketStatuses.Todo);
+        var sunday = tickets.ChangeStatus(repeated.Id, TicketStatuses.Done).Event!;
+
+        clock.Now = new DateTimeOffset(2026, 11, 29, 17, 0, 0, TimeSpan.Zero);
+        tickets.ChangeStatus(repeated.Id, TicketStatuses.Todo);
+        var monday = tickets.ChangeStatus(repeated.Id, TicketStatuses.Done).Event!;
+        var finished = tickets.Create("Router");
+        tickets.ChangeStatus(finished.Id, TicketStatuses.Done, new TicketFields("Router", DueDate: "2026-12-01"));
+        tickets.ChangeStatus(repeated.Id, TicketStatuses.Defer);
+        tickets.Save(repeated.Id, new TicketFields("Printer lantai dua", DueDate: "2026-12-02"));
+
+        var today = new DateOnly(2026, 12, 3);
+        var period = InsightsCalendar.Range(today, clock.LocalTimeZone);
+        var token = TestContext.Current.CancellationToken;
+        var completions = store.ListWeeklyCompletionCandidates(period, token);
+        Assert.Equal(new[] { monday.Id, sunday.Id }, completions.Where(item => item.TicketId == repeated.Id).Select(item => item.EventId));
+        Assert.Equal(monday.Id, Assert.Single(store.ListReportCandidates(period, token), item => item.TicketId == repeated.Id).EventId);
+
+        var insights = InsightsSnapshot.Build(period, tickets.List(false), completions);
+        Assert.Equal(8, insights.Weeks.Count);
+        Assert.Equal(today, insights.Weeks[^1].End);
+        Assert.Equal(new[] { repeated.Id, dueToday.Id }.Order(), insights.Weeks[^2].Opened.Select(item => item.Id).Order());
+        Assert.Equal(repeated.Id, Assert.Single(insights.Weeks[^2].Completed).Id);
+        Assert.Equal(2, insights.Weeks[^1].Completed.Count);
+        Assert.Equal(new[] { repeated.Id, dueToday.Id }.Order(), insights.Backlog[1].Select(item => item.Id).Order());
+        var overdue = Assert.Single(insights.Overdue);
+        Assert.Equal(repeated.Id, overdue.Id);
+        Assert.Equal("Printer lantai dua", overdue.Title);
+        Assert.Equal(TicketStatuses.Defer, overdue.Status);
+    }
+
+    [Fact]
     public void AtomicExportPreservesPreviewBytesAndUsesBomOnlyForCsv()
     {
         const string preview = "Café\r\nBersihkan antrean\r\n";

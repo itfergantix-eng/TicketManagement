@@ -33,6 +33,7 @@ public partial class MainWindow : Window
         {
             if (model.IsReady) model.Board.CheckCalendar();
             if (model.IsReady && model.SelectedPage == WorkboardPage.Reports) model.Reports.CheckCalendar();
+            if (model.IsReady && model.SelectedPage == WorkboardPage.Insights) model.Insights.CheckCalendar();
         };
         Closed += (_, _) =>
         {
@@ -130,7 +131,7 @@ public partial class MainWindow : Window
 
     private void UpdateTicketToast()
     {
-        TicketToast.Visibility = model.IsReady && model.SelectedPage == WorkboardPage.Board &&
+        TicketToast.Visibility = model.IsReady && model.SelectedPage is (WorkboardPage.Board or WorkboardPage.Insights) &&
             !string.IsNullOrWhiteSpace(TicketToastText.Text) ? Visibility.Visible : Visibility.Collapsed;
     }
 

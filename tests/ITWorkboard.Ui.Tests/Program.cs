@@ -6,6 +6,7 @@ using FlaUI.Core.Definitions;
 using FlaUI.Core.Input;
 using FlaUI.Core.WindowsAPI;
 using FlaUI.UIA3;
+using ITWorkboard.Core;
 
 namespace ITWorkboard.Ui.Tests;
 
@@ -141,6 +142,42 @@ internal static class Program
         InspectBulk(window, VirtualKeyShort.KEY_2, "Laporan", "CopyReport", "Laporan IT ");
         InspectReportDropdowns(window);
         InspectBulk(window, VirtualKeyShort.KEY_3, "AI Handoff", "CopyHandoff", "# General Task Review");
+        InspectInsights(window);
+    }
+
+    private static void InspectInsights(Window window)
+    {
+        window.Focus();
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_4);
+        WaitFor(() => ById(window, "PageHeading").Name == "Insights" ? window : null, "halaman Insights");
+        var week = InsightsCalendar.WeekStart(DateOnly.FromDateTime(DateTime.Today))
+            .ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+        InspectSegment($"Insight-Opened-{week}", "Tiket dibuat", 5005);
+        InspectSegment($"Insight-Completed-{week}", "Tiket selesai", 1250);
+        InspectSegment("Insight-Age-0", "Usia tiket terbuka", 3755);
+        var overdue = InspectSegment("Insight-Overdue", "Tiket terlambat", 1, returnToCharts: false);
+        WaitFor(() => overdue.FindFirstDescendant(criteria => criteria.ByName("Tiket uji 0001")),
+            "tiket terlambat yang benar");
+        Keyboard.Type(VirtualKeyShort.ENTER);
+        WaitFor(() => ById(window, "TicketHeading").Name == "Tiket uji 0001" ? window : null, "detail tiket dari Insights");
+        ById(window, "CloseButton").AsButton().Invoke();
+        WaitFor(() => overdue.IsEnabled ? overdue : null, "kembali ke hasil Insights");
+        Console.WriteLine("Insights membuka hasil untuk dibuat, selesai, usia, dan terlambat, serta detail tiket melalui keyboard.");
+
+        AutomationElement InspectSegment(string id, string heading, int count, bool returnToCharts = true)
+        {
+            var chart = ById(window, id);
+            if (!chart.Name.StartsWith(heading, StringComparison.Ordinal) ||
+                !chart.Name.EndsWith($", {count} tiket", StringComparison.Ordinal))
+                throw new InvalidOperationException($"Nilai grafik {id} berbeda: {chart.Name}");
+            chart.AsButton().Invoke();
+            WaitFor(() => ById(window, "ResultsHeading").Name.StartsWith(heading, StringComparison.Ordinal) ? window : null,
+                $"hasil {heading}");
+            var results = ById(window, "TicketResults");
+            if (returnToCharts) ById(window, "ReturnToChart").AsButton().Invoke();
+            return results;
+        }
     }
 
     private static void InspectReportDropdowns(Window window)

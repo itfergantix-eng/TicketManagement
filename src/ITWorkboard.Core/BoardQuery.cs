@@ -114,7 +114,7 @@ public static class BoardQuery
     private static bool MatchesFacet(string value, string filter) => filter.Length == 0
         || string.Equals(SearchTerm(value), SearchTerm(filter), StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsOverdue(TicketSummary ticket, DateOnly today) => ticket.Status != TicketStatuses.Done
+    internal static bool IsOverdue(TicketSummary ticket, DateOnly today) => ticket.Status != TicketStatuses.Done
         && DateOnly.TryParseExact(ticket.DueDate, "yyyy-MM-dd", CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var dueDate) && dueDate < today;
 

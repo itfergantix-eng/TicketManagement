@@ -12,6 +12,7 @@ public enum WorkboardPage
     Board,
     Reports,
     Handoff,
+    Insights,
     Settings
 }
 
@@ -46,6 +47,9 @@ internal sealed partial class ShellViewModel(
     private HandoffViewModel? handoff;
     public HandoffViewModel Handoff => handoff ??= new HandoffViewModel(
         token => database?.ListHandoffCandidates(token) ?? []);
+    private InsightsViewModel? insights;
+    public InsightsViewModel Insights => insights ??= new InsightsViewModel(TimeProvider.System,
+        () => ActiveTickets.ToArray(), (period, token) => database?.ListWeeklyCompletionCandidates(period, token) ?? []);
     public bool IsExporting => reports?.IsExporting == true || handoff?.IsExporting == true;
 
     [ObservableProperty]
@@ -55,7 +59,14 @@ internal sealed partial class ShellViewModel(
     public partial TicketSummary? SelectedTrash { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PageTicketFeedback))]
     public partial string TicketFeedback { get; set; } = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PageTicketFeedback))]
+    public partial string InsightsTicketFeedback { get; set; } = "";
+
+    public string PageTicketFeedback => SelectedPage == WorkboardPage.Insights ? InsightsTicketFeedback : TicketFeedback;
 
     [ObservableProperty]
     public partial string TrashFeedback { get; set; } = "";
@@ -68,6 +79,7 @@ internal sealed partial class ShellViewModel(
         new(WorkboardPage.Board, "Board", "\uECAA"),
         new(WorkboardPage.Reports, "Laporan", "\uE8A5"),
         new(WorkboardPage.Handoff, "AI Handoff", "\uE724"),
+        new(WorkboardPage.Insights, "Insights", "\uE9D9"),
         new(WorkboardPage.Settings, "Pengaturan", "\uE713")
     ];
 
@@ -80,6 +92,7 @@ internal sealed partial class ShellViewModel(
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PageTitle))]
+    [NotifyPropertyChangedFor(nameof(PageTicketFeedback))]
     public partial WorkboardPage SelectedPage { get; set; }
 
     public string PageTitle => Navigation[(int)SelectedPage].Label;
@@ -237,6 +250,7 @@ internal sealed partial class ShellViewModel(
         applyAppearance(savedAppearance);
         reports?.InvalidateData();
         handoff?.InvalidateData();
+        RefreshVisibleInsights();
         await Board.Refresh();
         await RefreshBackup(afterMutation);
     }
@@ -244,6 +258,7 @@ internal sealed partial class ShellViewModel(
     public Task RefreshCompletionDates()
     {
         reports?.InvalidateData();
+        RefreshVisibleInsights();
         return RefreshBackup(afterMutation: true);
     }
 
@@ -330,6 +345,7 @@ internal sealed partial class ShellViewModel(
         board?.Dispose();
         reports?.Dispose();
         handoff?.Dispose();
+        insights?.Dispose();
         lease?.Dispose();
     }
 
@@ -367,7 +383,13 @@ internal sealed partial class ShellViewModel(
         }
 
         list.Insert(index, summary);
+        RefreshVisibleInsights();
         if (!isTrashed) SelectedTicket = summary;
         await Task.WhenAll(Board.Refresh(), RefreshBackup(afterMutation: true));
+    }
+
+    private void RefreshVisibleInsights()
+    {
+        if (SelectedPage == WorkboardPage.Insights) _ = Insights.Refresh();
     }
 }

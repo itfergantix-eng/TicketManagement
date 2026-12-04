@@ -40,10 +40,23 @@ public partial class MainWindow
 
     private async void OpenSelectedTicket(object sender, RoutedEventArgs e)
     {
-        if (!CanUseTickets || model.TicketService is not { } tickets || model.SelectedTicket is not { } selected) return;
+        if (model.SelectedTicket is { } selected)
+            await OpenTicketDetail(selected, WorkboardPage.Board, e is MouseButtonEventArgs);
+    }
+
+    internal Task OpenInsightTicket(TicketSummary ticket, Action returnFocus, bool byPointer) =>
+        OpenTicketDetail(ticket, WorkboardPage.Insights, byPointer, returnFocus);
+
+    private async Task OpenTicketDetail(TicketSummary selected, WorkboardPage page, bool byPointer, Action? returnFocus = null)
+    {
+        if (!CanUseTickets || model.TicketService is not { } tickets) return;
+        if (page == WorkboardPage.Insights) model.InsightsTicketFeedback = "";
 
         if (editor?.TicketId == selected.Id)
         {
+            detailPage = page;
+            detailReturnFocus = returnFocus;
+            LayoutDetail();
             editor.FocusFirstField();
             return;
         }
@@ -58,7 +71,9 @@ public partial class MainWindow
         }
         catch (Exception error) when (TicketUiErrors.IsStorageFailure(error))
         {
-            model.TicketFeedback = TicketUiErrors.Message(error, "Tiket gagal dibuka.");
+            var message = TicketUiErrors.Message(error, "Tiket gagal dibuka.");
+            if (page == WorkboardPage.Insights) model.InsightsTicketFeedback = message;
+            else model.TicketFeedback = message;
             return;
         }
         finally
@@ -66,7 +81,7 @@ public partial class MainWindow
             model.IsTicketBusy = false;
         }
 
-        ShowDetail(tickets, detail, e is MouseButtonEventArgs);
+        ShowDetail(tickets, detail, byPointer, page, returnFocus);
     }
 
     private void OpenTicketByKey(object sender, KeyEventArgs e)

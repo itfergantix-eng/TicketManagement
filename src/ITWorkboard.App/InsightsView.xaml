@@ -1,0 +1,259 @@
+<UserControl x:Class="ITWorkboard.App.InsightsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Loaded="LoadInsights">
+    <UserControl.Resources>
+        <Style x:Key="ChartButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Padding" Value="3" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+            <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
+            <Setter Property="ToolTip" Value="{Binding AccessibleName}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Plate" Background="{TemplateBinding Background}" CornerRadius="5"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Plate" Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Plate" Property="Background" Value="{DynamicResource ElevatedBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="WeeklyChartButton" TargetType="Button" BasedOn="{StaticResource ChartButton}">
+            <Setter Property="VerticalContentAlignment" Value="Bottom" />
+            <Setter Property="Padding" Value="3,3,3,0" />
+        </Style>
+        <DataTemplate x:Key="WeeklyBar">
+            <StackPanel VerticalAlignment="Bottom">
+                <TextBlock Text="{Binding Count}" FontFamily="{StaticResource DataFont}"
+                           TextAlignment="Center" Margin="0,0,0,4" />
+                <Border Height="{Binding BarSize}" MaxWidth="27" CornerRadius="2,2,0,0"
+                        Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer x:Name="InsightsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+            <DockPanel LastChildFill="True">
+                <Button DockPanel.Dock="Right" Content="Muat ulang" Command="{Binding RefreshCommand}"
+                        Visibility="{Binding CanRetry, Converter={StaticResource VisibleWhenTrue}}" />
+                <TextBlock Text="{Binding Feedback, NotifyOnTargetUpdated=True}" TargetUpdated="LiveFeedback"
+                           AutomationProperties.LiveSetting="Polite" Style="{StaticResource OptionalFeedback}"
+                           VerticalAlignment="Center" />
+            </DockPanel>
+
+            <StackPanel Visibility="{Binding HasData, Converter={StaticResource VisibleWhenTrue}}">
+                <Border Style="{StaticResource WorkPanel}" Padding="16,12">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,4">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Rectangle Width="10" Height="10" Fill="{DynamicResource StatusInProgressBrush}" Margin="0,0,6,0" />
+                                <TextBlock Text="Dibuat" Style="{StaticResource MutedText}" Margin="0,0,14,0" />
+                                <Rectangle Width="10" Height="10" Fill="{DynamicResource StatusDoneBrush}" Margin="0,0,6,0" />
+                                <TextBlock Text="Selesai" Style="{StaticResource MutedText}" />
+                            </StackPanel>
+                            <TextBlock Text="Tiket dibuat dan selesai" Style="{StaticResource SectionHeading}" />
+                        </DockPanel>
+                        <TextBlock Text="8 minggu hingga hari ini. Pilih batang atau angka untuk melihat tiket."
+                                   Style="{StaticResource MutedText}" TextWrapping="Wrap" />
+                        <ItemsControl ItemsSource="{Binding Weeks}" Margin="0,6,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="8" Rows="1" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition />
+                                            <ColumnDefinition />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="108" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <Button DataContext="{Binding Opened}" Content="{Binding}"
+                                                ContentTemplate="{StaticResource WeeklyBar}" Click="SelectSegment"
+                                                Style="{StaticResource WeeklyChartButton}" Foreground="{DynamicResource StatusInProgressBrush}" />
+                                        <Button Grid.Column="1" DataContext="{Binding Completed}" Content="{Binding}"
+                                                ContentTemplate="{StaticResource WeeklyBar}" Click="SelectSegment"
+                                                Style="{StaticResource WeeklyChartButton}" Foreground="{DynamicResource StatusDoneBrush}" />
+                                        <Border Grid.Row="1" Grid.ColumnSpan="2" BorderThickness="0,1,0,0"
+                                                BorderBrush="{DynamicResource SeparatorBrush}" Padding="0,5,0,0">
+                                            <TextBlock Text="{Binding Label}" TextAlignment="Center" Style="{StaticResource MutedText}" />
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="Setiap tiket dihitung sekali per minggu saat selesai."
+                                   Style="{StaticResource MutedText}" Margin="0,6,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="2*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource WorkPanel}" Padding="16,12">
+                        <StackPanel>
+                            <TextBlock Text="Usia tiket terbuka" Style="{StaticResource SectionHeading}" />
+                            <TextBlock Text="Dihitung sejak tiket dibuat." Style="{StaticResource MutedText}" Margin="0,2,0,6" />
+                            <ItemsControl ItemsSource="{Binding Backlog}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Click="SelectSegment" Style="{StaticResource ChartButton}" MinHeight="44">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="82" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                                                <Border Grid.Column="1" Height="6" CornerRadius="2" Width="{Binding BarSize}"
+                                                        HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                        Background="{DynamicResource AccentFillBrush}" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Count}" FontFamily="{StaticResource DataFont}"
+                                                           VerticalAlignment="Center" Margin="8,0,6,0" />
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource WorkPanel}" Padding="16,12">
+                        <StackPanel>
+                            <TextBlock Text="Tiket terlambat" Style="{StaticResource SectionHeading}" />
+                            <TextBlock Text="Tiket terbuka yang sudah lewat jatuh tempo." Style="{StaticResource MutedText}"
+                                       TextWrapping="Wrap" Margin="0,2,0,6" />
+                            <Button x:Name="OverdueTickets" DataContext="{Binding Overdue}" Click="SelectSegment"
+                                    Style="{StaticResource ChartButton}" MinHeight="66">
+                                <StackPanel Margin="5,0">
+                                    <TextBlock Text="{Binding Count}" FontFamily="{StaticResource DataFont}" FontSize="30"
+                                               Foreground="{DynamicResource DangerTextBrush}" />
+                                    <TextBlock Text="Lihat tiket" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Border Margin="0,12,0,0" Padding="16,12">
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource WorkPanel}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Selected}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <Button x:Name="ReturnToChart" DockPanel.Dock="Right" Content="Kembali ke grafik"
+                                    Click="BackToCharts" Margin="10,0,0,0" />
+                            <StackPanel>
+                                <TextBlock x:Name="ResultsHeading" Text="{Binding Selected.Heading, NotifyOnTargetUpdated=True}"
+                                           TargetUpdated="LiveFeedback" AutomationProperties.LiveSetting="Polite"
+                                           Style="{StaticResource SectionHeading}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Selected.Count, StringFormat={}{0} tiket}" Style="{StaticResource MutedText}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock Text="Tidak ada tiket untuk pilihan ini." Margin="0,0,0,4">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Selected.Count}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <DockPanel>
+                            <DockPanel.Style>
+                                <Style TargetType="DockPanel">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Selected.Count}" Value="0">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DockPanel.Style>
+                            <Grid DockPanel.Dock="Top" Margin="6,0,8,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="104" />
+                                    <ColumnDefinition Width="82" />
+                                    <ColumnDefinition Width="92" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Tiket" Style="{StaticResource MutedText}" />
+                                <TextBlock Grid.Column="1" Text="Status" Style="{StaticResource MutedText}" />
+                                <TextBlock Grid.Column="2" Text="Prioritas" Style="{StaticResource MutedText}" />
+                                <TextBlock Grid.Column="3" Text="Jatuh tempo" Style="{StaticResource MutedText}" />
+                            </Grid>
+                            <Button Content="Buka tiket" DockPanel.Dock="Bottom" HorizontalAlignment="Left"
+                                    Margin="0,8,0,0" Click="OpenTicket">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedItem, ElementName=TicketResults}" Value="{x:Null}">
+                                                <Setter Property="IsEnabled" Value="False" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <ListBox x:Name="TicketResults" AutomationProperties.Name="Tiket sesuai pilihan"
+                                     ItemsSource="{Binding Selected.Tickets}" MaxHeight="292" HorizontalContentAlignment="Stretch"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="True"
+                                     VirtualizingPanel.VirtualizationMode="Recycling"
+                                     PreviewKeyDown="OpenByKey" MouseDoubleClick="OpenByDoubleClick">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="4,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="104" />
+                                                <ColumnDefinition Width="82" />
+                                                <ColumnDefinition Width="92" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Margin="0,0,8,0">
+                                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
+                                                <TextBlock Text="{Binding Id}" Style="{StaticResource MutedText}" FontFamily="{StaticResource DataFont}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding Status}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding Priority}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Text="{Binding DueDate}" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -19,6 +19,8 @@
                     CommandParameter="{x:Static local:WorkboardPage.Reports}" />
         <KeyBinding Key="D3" Modifiers="Control" Command="{Binding NavigateCommand}"
                     CommandParameter="{x:Static local:WorkboardPage.Handoff}" />
+        <KeyBinding Key="D4" Modifiers="Control" Command="{Binding NavigateCommand}"
+                    CommandParameter="{x:Static local:WorkboardPage.Insights}" />
     </Window.InputBindings>
     <Window.CommandBindings>
         <CommandBinding Command="{x:Static local:MainWindow.OpenPaletteCommand}" CanExecute="CanOpenPalette" Executed="OpenPalette" />
@@ -343,6 +345,9 @@
         <DataTemplate x:Key="HandoffPage">
             <local:HandoffView DataContext="{Binding Handoff}" />
         </DataTemplate>
+        <DataTemplate x:Key="InsightsPage">
+            <local:InsightsView DataContext="{Binding Insights}" />
+        </DataTemplate>
         <DataTemplate x:Key="SettingsPage">
             <ScrollViewer x:Name="SettingsViewport" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Width="{Binding ViewportWidth, ElementName=SettingsViewport}" MaxWidth="850" HorizontalAlignment="Left">
@@ -560,6 +565,9 @@
                                     <DataTrigger Binding="{Binding SelectedPage}" Value="{x:Static local:WorkboardPage.Handoff}">
                                         <Setter Property="ContentTemplate" Value="{StaticResource HandoffPage}" />
                                     </DataTrigger>
+                                    <DataTrigger Binding="{Binding SelectedPage}" Value="{x:Static local:WorkboardPage.Insights}">
+                                        <Setter Property="ContentTemplate" Value="{StaticResource InsightsPage}" />
+                                    </DataTrigger>
                                     <DataTrigger Binding="{Binding SelectedPage}" Value="{x:Static local:WorkboardPage.Settings}">
                                         <Setter Property="ContentTemplate" Value="{StaticResource SettingsPage}" />
                                     </DataTrigger>
@@ -571,7 +579,7 @@
                             Margin="12,0,16,14" MaxWidth="430" IsHitTestVisible="False" Visibility="Collapsed"
                             Background="{DynamicResource PopupBrush}" BorderBrush="{DynamicResource GlassStrokeBrush}"
                             BorderThickness="1" CornerRadius="12" Padding="14,10">
-                        <TextBlock x:Name="TicketToastText" Text="{Binding TicketFeedback, NotifyOnTargetUpdated=True}"
+                        <TextBlock x:Name="TicketToastText" Text="{Binding PageTicketFeedback, NotifyOnTargetUpdated=True}"
                                    TargetUpdated="ShowTicketToast" AutomationProperties.LiveSetting="Polite"
                                    Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                     </Border>
