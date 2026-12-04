@@ -7,7 +7,8 @@
         WindowStartupLocation="CenterScreen" Language="id-ID"
         FontFamily="{StaticResource InterfaceFont}" FontSize="14"
         Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}"
-        UseLayoutRounding="True" PreviewMouseMove="MoveCardGesture" PreviewMouseLeftButtonUp="EndCardGesture">
+        UseLayoutRounding="True" PreviewMouseMove="MoveCardGesture" PreviewMouseLeftButtonUp="EndCardGesture"
+        PreviewKeyDown="OnCardGestureKey" LostMouseCapture="OnCardGestureCaptureLost" Deactivated="CancelCardGesture">
     <Window.InputBindings>
         <KeyBinding Key="K" Modifiers="Control" Command="{x:Static local:MainWindow.OpenPaletteCommand}" />
         <KeyBinding Key="N" Modifiers="Control" Command="ApplicationCommands.New" />
@@ -228,8 +229,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Style="{StaticResource Lane}" AllowDrop="True" DragOver="OverStatusColumn"
-                                        DragLeave="LeaveStatusColumn" Drop="DropOnStatusColumn"
+                                <Border x:Name="StatusDropZone" Style="{StaticResource Lane}"
                                         AutomationProperties.Name="{Binding Status}">
                                     <DockPanel>
                                         <Border DockPanel.Dock="Top" Style="{StaticResource LaneHeader}">

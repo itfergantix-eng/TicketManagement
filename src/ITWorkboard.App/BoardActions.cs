@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -12,7 +11,6 @@ namespace ITWorkboard.App;
 
 public partial class MainWindow
 {
-    private const string CardDragFormat = "ITWorkboard.TicketCard";
     private TicketEditorView? editor;
     private bool windowCloseApproved;
     private Point dragOrigin;
@@ -20,8 +18,9 @@ public partial class MainWindow
     private CardDrag? pendingDrag;
     private CardDrag? activeDrag;
     private Border? highlightedColumn;
+    private double sourceCardOpacity;
 
-    private sealed record CardDrag(TicketSummary Ticket, ListBoxItem Card, string Token);
+    private sealed record CardDrag(TicketSummary Ticket, ListBoxItem Card);
 
     private void ShowDetail(TicketService tickets, TicketDetail detail, bool byPointer)
     {
@@ -236,46 +235,49 @@ public partial class MainWindow
 
         dragOrigin = e.GetPosition(this);
         dragAnchor = e.GetPosition(card);
-        pendingDrag = new CardDrag(ticket, card, Guid.NewGuid().ToString("N"));
+        pendingDrag = new CardDrag(ticket, card);
     }
 
-    private void EndCardGesture(object sender, MouseButtonEventArgs e) => pendingDrag = null;
+    private async void EndCardGesture(object sender, MouseButtonEventArgs e)
+    {
+        pendingDrag = null;
+        if (activeDrag is not { } candidate) return;
+
+        e.Handled = true;
+        var target = FindCardDropZone(e.GetPosition(this), candidate.Ticket)?.DataContext as BoardColumn;
+        ClearCardGesture();
+        if (target is not null) await ChangeStatus(candidate.Ticket, target.Status);
+    }
 
     private void MoveCardGesture(object sender, MouseEventArgs e)
     {
         if (e.LeftButton != MouseButtonState.Pressed)
         {
-            pendingDrag = null;
+            ClearCardGesture();
             return;
         }
 
-        if (activeDrag is not null || pendingDrag is not { } candidate || !CanUseTickets) return;
-
         var position = e.GetPosition(this);
-        if (Math.Abs(position.X - dragOrigin.X) < SystemParameters.MinimumHorizontalDragDistance
-            && Math.Abs(position.Y - dragOrigin.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        if (activeDrag is null)
+        {
+            if (pendingDrag is not { } candidate || !CanUseTickets) return;
+            if (Math.Abs(position.X - dragOrigin.X) < SystemParameters.MinimumHorizontalDragDistance
+                && Math.Abs(position.Y - dragOrigin.Y) < SystemParameters.MinimumVerticalDragDistance) return;
 
-        pendingDrag = null;
-        activeDrag = candidate;
-        var sourceOpacity = candidate.Card.Opacity;
-        candidate.Card.QueryContinueDrag += CancelDragOnEscape;
-        candidate.Card.PreviewGiveFeedback += UpdateDragPreview;
-        try
-        {
+            pendingDrag = null;
+            // Keep this Board-only gesture in WPF so the preview renders during mouse movement.
+            if (!Mouse.Capture(this)) return;
+            activeDrag = candidate;
+            sourceCardOpacity = candidate.Card.Opacity;
             if (ShowDragPreview(candidate.Card) && !SystemParameters.HighContrast)
-                candidate.Card.SetCurrentValue(OpacityProperty, sourceOpacity * 0.55);
-            DragDrop.DoDragDrop(candidate.Card, new DataObject(CardDragFormat, candidate.Token), DragDropEffects.Move);
+                candidate.Card.SetCurrentValue(OpacityProperty, sourceCardOpacity * 0.55);
         }
-        finally
-        {
-            candidate.Card.QueryContinueDrag -= CancelDragOnEscape;
-            candidate.Card.PreviewGiveFeedback -= UpdateDragPreview;
-            candidate.Card.SetCurrentValue(OpacityProperty, sourceOpacity);
-            CardDragImage.Visibility = Visibility.Collapsed;
-            CardDragImage.Source = null;
-            activeDrag = null;
-            HighlightColumn(null);
-        }
+
+        e.Handled = true;
+        var point = e.GetPosition(CardDragLayer);
+        CardDragOffset.X = point.X - dragAnchor.X;
+        CardDragOffset.Y = point.Y - dragAnchor.Y;
+        HighlightColumn(FindCardDropZone(position, activeDrag.Ticket));
     }
 
     private bool ShowDragPreview(ListBoxItem card)
@@ -296,70 +298,46 @@ public partial class MainWindow
         CardDragImage.Width = size.Width;
         CardDragImage.Height = size.Height;
         CardDragImage.Visibility = Visibility.Visible;
-        PositionDragPreview();
         return true;
     }
 
-    private void UpdateDragPreview(object sender, GiveFeedbackEventArgs e) => PositionDragPreview();
-
-    private void PositionDragPreview()
+    private Border? FindCardDropZone(Point position, TicketSummary ticket)
     {
-        // WPF mouse coordinates can lag while the native drag loop owns mouse capture.
-        if (CardDragImage.Source is null || !GetCursorPos(out var cursor)) return;
-        var point = CardDragLayer.PointFromScreen(new Point(cursor.X, cursor.Y));
-        CardDragOffset.X = point.X - dragAnchor.X;
-        CardDragOffset.Y = point.Y - dragAnchor.Y;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct CursorPosition
-    {
-        public int X;
-        public int Y;
-    }
-
-    [DllImport("user32.dll", ExactSpelling = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetCursorPos(out CursorPosition position);
-
-    private static void CancelDragOnEscape(object sender, QueryContinueDragEventArgs e)
-    {
-        if (e.EscapePressed)
+        if (!CanUseTickets) return null;
+        for (var element = InputHitTest(position) as DependencyObject; element is not null;)
         {
-            e.Action = DragAction.Cancel;
-            e.Handled = true;
+            if (element is Border { Name: "StatusDropZone", DataContext: BoardColumn column } border)
+                return column.Status != ticket.Status ? border : null;
+            element = element is Visual ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element);
         }
+        return null;
     }
 
-    private bool CanDropOn(DragEventArgs e, BoardColumn column) =>
-        CanUseTickets && activeDrag is { } candidate && candidate.Ticket.Status != column.Status
-        && e.Data.GetDataPresent(CardDragFormat, false)
-        && e.Data.GetData(CardDragFormat, false) is string token && token == candidate.Token;
-
-    private void OverStatusColumn(object sender, DragEventArgs e)
+    private void OnCardGestureKey(object sender, KeyEventArgs e)
     {
-        var column = (Border)sender;
-        var accepted = column.DataContext is BoardColumn target && CanDropOn(e, target);
-        e.Effects = accepted ? DragDropEffects.Move : DragDropEffects.None;
+        if (activeDrag is null) return;
         e.Handled = true;
-        HighlightColumn(accepted ? column : null);
+        if (e.Key == Key.Escape) ClearCardGesture();
     }
 
-    private void LeaveStatusColumn(object sender, DragEventArgs e)
+    private void OnCardGestureCaptureLost(object sender, MouseEventArgs e)
     {
-        if (ReferenceEquals(sender, highlightedColumn)) HighlightColumn(null);
+        if (ReferenceEquals(e.OriginalSource, this)) ClearCardGesture();
     }
 
-    private async void DropOnStatusColumn(object sender, DragEventArgs e)
+    private void CancelCardGesture(object? sender, EventArgs e) => ClearCardGesture();
+
+    private void ClearCardGesture()
     {
-        e.Handled = true;
-        e.Effects = DragDropEffects.None;
+        pendingDrag = null;
+        if (activeDrag is not { } candidate) return;
+
+        activeDrag = null;
+        candidate.Card.SetCurrentValue(OpacityProperty, sourceCardOpacity);
+        CardDragImage.Visibility = Visibility.Collapsed;
+        CardDragImage.Source = null;
         HighlightColumn(null);
-        if (((Border)sender).DataContext is BoardColumn target && activeDrag is { } candidate && CanDropOn(e, target))
-        {
-            e.Effects = DragDropEffects.Move;
-            await ChangeStatus(candidate.Ticket, target.Status);
-        }
+        if (IsMouseCaptured) Mouse.Capture(null);
     }
 
     private void HighlightColumn(Border? target)
