@@ -14,6 +14,12 @@
 - Untuk menguji paket tanpa menyentuh workspace utama, gunakan `ITWorkboard.App.exe --data-root "C:\path\workspace-uji"` dari terminal. Buat backup terpisah bila workspace uji berisi data penting.
 - Untuk kembali ke versi sebelum perubahan skema, tutup versi baru dan pertahankan folder data serta backup saat ini. Buat root lokal terpisah dengan subfolder `data`, salin backup yang kompatibel dari sebelum upgrade ke `data\workboard.db`, lalu jalankan executable lama dengan `--data-root` yang menunjuk ke root rollback. Salinan itu berisi data sampai waktu backup dibuat.
 
+### Preview otomatis melalui Start Menu
+
+Simpan `tools/Start-ITWorkboard.ps1` di folder induk instalasi, misalnya `%LOCALAPPDATA%\Programs\ITWorkboard`, di samping folder `ITWorkboard-<versi>-win-x64`. Arahkan shortcut ke Windows PowerShell dengan argumen `-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File "<path launcher>"`. Tambahkan `-DataRoot "<path workspace>"` jika shortcut sebelumnya memakai `--data-root`. Opsi `RemoteSigned` berlaku untuk proses launcher tersebut.
+
+Launcher mengecek prerelease GitHub ketika shortcut dibuka. Jika tersedia preview yang lebih baru, launcher memverifikasi SHA-256, memasangnya di folder versi tersendiri, lalu membuka aplikasi. Jika pemeriksaan atau pengunduhan gagal, launcher membuka versi lokal terbaru yang tersedia. Hasil pemeriksaan terakhir tercatat di `launcher-update.log` di folder instalasi.
+
 ## Restore dan recovery
 
 - Jika workspace masih sehat, pilih **Pulihkan backup** atau **Pulihkan dari JSON**. Periksa jumlah tiket dan catatan sebelum mengonfirmasi. Aplikasi membuat backup pra-restore ketika akan mengganti data aktif.
