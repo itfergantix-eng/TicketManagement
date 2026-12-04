@@ -16,7 +16,17 @@
 
 ### Preview otomatis melalui Start Menu
 
-Simpan `tools/Start-ITWorkboard.ps1` di folder induk instalasi, misalnya `%LOCALAPPDATA%\Programs\ITWorkboard`, di samping folder `ITWorkboard-<versi>-win-x64`. Arahkan shortcut ke Windows PowerShell dengan argumen `-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File "<path launcher>"`. Tambahkan `-DataRoot "<path workspace>"` jika shortcut sebelumnya memakai `--data-root`. Opsi `RemoteSigned` berlaku untuk proses launcher tersebut.
+Simpan `tools/Start-ITWorkboard.ps1` di folder induk instalasi, misalnya `%LOCALAPPDATA%\Programs\ITWorkboard`, di samping folder `ITWorkboard-<versi>-win-x64`. Dari root repo, kompilasi launcher sebagai aplikasi Windows.
+
+```powershell
+$install = Join-Path $env:LOCALAPPDATA 'Programs/ITWorkboard'
+$compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+$source = (Get-Item -LiteralPath 'tools/ITWorkboard.Launcher.cs').FullName
+$icon = (Get-Item -LiteralPath 'src/ITWorkboard.App/Assets/Workboard.ico').FullName
+& $compiler /nologo /target:winexe /optimize+ "/out:$install\ITWorkboard.Launcher.exe" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/win32icon:$icon" $source
+```
+
+Arahkan shortcut ke `ITWorkboard.Launcher.exe`. Pertahankan argumen `--data-root "<path workspace>"` untuk workspace kustom. Launcher menjalankan pemeriksaan pembaruan tanpa membuka terminal dan menampilkan status singkat saat pembukaan perlu menunggu.
 
 Launcher mengecek prerelease GitHub ketika shortcut dibuka. Jika tersedia preview yang lebih baru, launcher memverifikasi SHA-256, memasangnya di folder versi tersendiri, lalu membuka aplikasi. Jika pemeriksaan atau pengunduhan gagal, launcher membuka versi lokal terbaru yang tersedia. Hasil pemeriksaan terakhir tercatat di `launcher-update.log` di folder instalasi.
 
