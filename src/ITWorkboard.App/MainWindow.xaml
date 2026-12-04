@@ -124,6 +124,81 @@
             <Setter Property="SelectedValuePath" Value="Value" />
         </Style>
 
+        <Style x:Key="StudioModeChoice" TargetType="RadioButton" BasedOn="{StaticResource FilterToggle}">
+            <Setter Property="MinWidth" Value="78" />
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="Margin" Value="4,0,0,0" />
+        </Style>
+        <Style x:Key="StudioRow" TargetType="ListBoxItem" BasedOn="{StaticResource CandidateRow}">
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+        </Style>
+        <DataTemplate x:Key="StudioTable">
+            <Border Style="{StaticResource WorkPanel}" ClipToBounds="True">
+                    <ListBox x:Name="StudioTicketTable" AutomationProperties.Name="Tabel tiket"
+                             ItemsSource="{Binding StudioTickets}" SelectedItem="{Binding SelectedTicket, Mode=OneWay}"
+                             IsSynchronizedWithCurrentItem="False" SelectionChanged="SelectBoardTicket"
+                             PreviewKeyDown="OpenTicketByKey" MouseDoubleClick="OpenTicketByDoubleClick"
+                             ItemContainerStyle="{StaticResource StudioRow}" Padding="0" BorderThickness="0"
+                             Background="Transparent"
+                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                        <ListBox.Template>
+                            <ControlTemplate TargetType="ListBox">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Top" Background="{DynamicResource ElevatedBrush}"
+                                            BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1">
+                                        <Border Width="{Binding ViewportWidth, ElementName=StudioTableScroll}"
+                                                HorizontalAlignment="Left" Padding="14,9">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="2*" />
+                                                    <ColumnDefinition Width="108" />
+                                                    <ColumnDefinition Width="84" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="106" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="Tiket" FontWeight="SemiBold" />
+                                                <TextBlock Grid.Column="1" Text="Status" FontWeight="SemiBold" />
+                                                <TextBlock Grid.Column="2" Text="Prioritas" FontWeight="SemiBold" />
+                                                <TextBlock Grid.Column="3" Text="Kategori" FontWeight="SemiBold" />
+                                                <TextBlock Grid.Column="4" Text="Jatuh tempo" FontWeight="SemiBold" />
+                                            </Grid>
+                                        </Border>
+                                    </Border>
+                                    <ScrollViewer x:Name="StudioTableScroll" HorizontalScrollBarVisibility="Disabled"
+                                                  VerticalScrollBarVisibility="Auto" Focusable="False" CanContentScroll="True">
+                                        <ItemsPresenter />
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </ControlTemplate>
+                        </ListBox.Template>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid MinHeight="44">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="2*" />
+                                        <ColumnDefinition Width="108" />
+                                        <ColumnDefinition Width="84" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="106" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
+                                        <TextBlock Text="{Binding Id}" FontSize="11" FontFamily="{StaticResource DataFont}"
+                                                   Style="{StaticResource MutedText}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding Status}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Priority}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="{Binding Category}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Category}" />
+                                    <TextBlock Grid.Column="4" Text="{Binding DueDate}" VerticalAlignment="Center"
+                                               FontFamily="{StaticResource DataFont}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+            </Border>
+        </DataTemplate>
         <DataTemplate x:Key="BoardPage">
             <DockPanel>
                 <Border DockPanel.Dock="Top" Style="{StaticResource WorkspaceToolbar}">
@@ -196,6 +271,12 @@
                                     IsEnabled="{Binding Board.IsFiltered}" MinHeight="34" Margin="0,0,0,6" />
                         </WrapPanel>
                     </Expander>
+                    <DockPanel Margin="0,6,0,8" Visibility="{Binding Board.HasInsightScope, Converter={StaticResource VisibleWhenTrue}}">
+                        <Button x:Name="ClearInsightScope" DockPanel.Dock="Right" Content="Tutup pilihan Insights"
+                                Command="{Binding Board.ClearInsightScopeCommand}" MinHeight="34" Margin="12,0,0,0" />
+                        <TextBlock x:Name="StudioInsightHeading" Text="{Binding Board.InsightHeading, StringFormat='Insights · {0}'}"
+                                   VerticalAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold" />
+                    </DockPanel>
                     <TextBlock Text="Belum ada tiket." Margin="0,0,0,12">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
@@ -211,7 +292,8 @@
                     <WrapPanel Margin="0,0,0,10" Visibility="{Binding Board.NoResults, Converter={StaticResource VisibleWhenTrue}}">
                         <TextBlock Text="Tidak ada tiket yang cocok." Style="{StaticResource MutedText}"
                                    VerticalAlignment="Center" Margin="0,0,10,0" />
-                        <Button Content="Hapus filter" Command="{Binding Board.ClearFiltersCommand}" Padding="10,3" MinHeight="34" />
+                        <Button Content="Hapus filter" Command="{Binding Board.ClearFiltersCommand}" Padding="10,3" MinHeight="34"
+                                Visibility="{Binding Board.IsFiltered, Converter={StaticResource VisibleWhenTrue}}" />
                     </WrapPanel>
                     <WrapPanel Margin="0,0,0,10" Visibility="{Binding Board.QueryFailed, Converter={StaticResource VisibleWhenTrue}}">
                         <TextBlock Text="Pencarian gagal." Foreground="{DynamicResource DangerTextBrush}"
@@ -220,7 +302,9 @@
                     </WrapPanel>
                 </StackPanel>
                 </Border>
-                <ScrollViewer x:Name="BoardScroll" Margin="-8,16,-8,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                <Grid Margin="0,16,0,0">
+                <ScrollViewer x:Name="BoardScroll" Margin="-8,0,-8,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                              Visibility="{Binding IsBoardView, Converter={StaticResource VisibleWhenTrue}}">
                     <ItemsControl ItemsSource="{Binding BoardColumns}" MinWidth="700" MinHeight="160"
                                   Width="{Binding ViewportWidth, ElementName=BoardScroll}"
                                   Height="{Binding ViewportHeight, ElementName=BoardScroll}">
@@ -269,6 +353,8 @@
                                         </Border>
                                         <Grid>
                                         <ListBox ItemsSource="{Binding Tickets}" AutomationProperties.Name="{Binding Status}"
+                                                 SelectedItem="{Binding DataContext.SelectedTicket, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"
+                                                 IsSynchronizedWithCurrentItem="False"
                                                  ItemContainerStyle="{StaticResource TicketCard}"
                                                  SelectionChanged="SelectBoardTicket" PreviewKeyDown="OpenTicketByKey"
                                                  MouseDoubleClick="OpenTicketByDoubleClick"
@@ -337,6 +423,10 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StudioTable}"
+                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                Visibility="{Binding IsTableView, Converter={StaticResource VisibleWhenTrue}}" />
+                </Grid>
             </DockPanel>
         </DataTemplate>
         <DataTemplate x:Key="ReportsPage">
@@ -544,8 +634,28 @@
             <DockPanel Margin="24,18,24,16">
                 <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1"
                         Padding="0,0,0,12" Margin="0,0,0,16">
-                    <TextBlock x:Name="PageHeading" AutomationProperties.AutomationId="PageHeading"
-                               Text="{Binding PageTitle}" Style="{StaticResource PageHeading}" />
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedPage}" Value="{x:Static local:WorkboardPage.Board}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <RadioButton x:Name="StudioBoardView" Style="{StaticResource StudioModeChoice}" GroupName="StudioMode"
+                                         Content="Board" Tag="{x:Static local:StudioView.Board}" Checked="ShowStudioMode"
+                                         IsChecked="{Binding IsBoardView, Mode=OneWay}" />
+                            <RadioButton x:Name="StudioTableView" Style="{StaticResource StudioModeChoice}" GroupName="StudioMode"
+                                         Content="Table" Tag="{x:Static local:StudioView.Table}" Checked="ShowStudioMode"
+                                         IsChecked="{Binding IsTableView, Mode=OneWay}" />
+                        </StackPanel>
+                        <TextBlock x:Name="PageHeading" AutomationProperties.AutomationId="PageHeading"
+                                   Text="{Binding PageTitle}" Style="{StaticResource PageHeading}" />
+                    </DockPanel>
                 </Border>
                 <Grid>
                     <Grid.ColumnDefinitions>

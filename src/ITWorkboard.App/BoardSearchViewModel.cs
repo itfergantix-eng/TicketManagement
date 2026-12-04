@@ -18,6 +18,8 @@ internal sealed partial class BoardSearchViewModel(
     private DateOnly lastDate;
     private bool batching;
     private bool disposed;
+    private BoardCriteria? previousFilters;
+    private IReadOnlySet<string>? insightTicketIds;
 
     public IReadOnlyList<FacetChoice> StatusOptions { get; } =
         [new("", "Semua status"), .. TicketStatuses.All.Select(status => new FacetChoice(status, status))];
@@ -34,6 +36,9 @@ internal sealed partial class BoardSearchViewModel(
     [ObservableProperty] public partial string? Priority { get; set; } = "";
     [ObservableProperty] public partial bool OnlyOverdue { get; set; }
     [ObservableProperty] public partial BoardSort Sort { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasInsightScope), nameof(HasResultCount), nameof(NoResults))]
+    public partial string? InsightHeading { get; private set; }
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ActiveSelected), nameof(OverdueSelected), nameof(DeferredSelected))]
     public partial BoardScope Scope { get; set; }
@@ -58,11 +63,12 @@ internal sealed partial class BoardSearchViewModel(
     [NotifyPropertyChangedFor(nameof(NoResults), nameof(ResultCountText))]
     public partial int VisibleCount { get; set; }
 
-    public bool IsFiltered => Criteria().IsFiltered;
+    public bool IsFiltered => OrdinaryCriteria().IsFiltered;
+    public bool HasInsightScope => InsightHeading is not null;
     public bool ActiveSelected => Scope == BoardScope.Active;
     public bool OverdueSelected => Scope == BoardScope.Overdue;
     public bool DeferredSelected => Scope == BoardScope.Deferred;
-    public bool HasResultCount => TotalCount > 0 && !IsSearching && !QueryFailed;
+    public bool HasResultCount => (TotalCount > 0 || HasInsightScope) && !IsSearching && !QueryFailed;
     public bool NoResults => HasResultCount && VisibleCount == 0;
     public string ResultCountText => $"{VisibleCount} dari {TotalCount} tiket";
 
@@ -75,10 +81,12 @@ internal sealed partial class BoardSearchViewModel(
     partial void OnSortChanged(BoardSort value) => CriteriaChanged();
     partial void OnScopeChanged(BoardScope value) => CriteriaChanged();
 
-    private BoardCriteria Criteria() => new(
+    private BoardCriteria OrdinaryCriteria() => new(
         SearchText.Trim(), Status ?? "", Category ?? "", Department ?? "",
         Enum.TryParse<TicketPriority>(Priority, out var priority) ? priority : null,
         OnlyOverdue, Scope, Sort);
+
+    private BoardCriteria Criteria() => OrdinaryCriteria() with { TicketIds = insightTicketIds };
 
     private DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
 
@@ -106,15 +114,39 @@ internal sealed partial class BoardSearchViewModel(
     }
 
     [RelayCommand]
-    private void ClearFilters()
+    private Task ClearFilters() => ApplyFilters(new BoardCriteria());
+
+    public Task OpenInsightScope(InsightSegment segment)
+    {
+        previousFilters ??= OrdinaryCriteria();
+        insightTicketIds = segment.Tickets.Select(ticket => ticket.Id).ToHashSet(StringComparer.Ordinal);
+        InsightHeading = segment.Heading;
+        return ApplyFilters(new BoardCriteria());
+    }
+
+    [RelayCommand]
+    private Task ClearInsightScope()
+    {
+        var restored = previousFilters ?? new BoardCriteria();
+        previousFilters = null;
+        insightTicketIds = null;
+        InsightHeading = null;
+        return ApplyFilters(restored);
+    }
+
+    private Task ApplyFilters(BoardCriteria criteria)
     {
         batching = true;
-        SearchText = "";
-        Status = Category = Department = Priority = "";
-        OnlyOverdue = false;
-        Scope = BoardScope.All;
+        SearchText = criteria.Search;
+        Status = criteria.Status;
+        Category = criteria.Category;
+        Department = criteria.Department;
+        Priority = criteria.Priority?.ToString() ?? "";
+        OnlyOverdue = criteria.OnlyOverdue;
+        Scope = criteria.Scope;
         batching = false;
-        CriteriaChanged();
+        OnPropertyChanged(nameof(IsFiltered));
+        return Refresh();
     }
 
     [RelayCommand]

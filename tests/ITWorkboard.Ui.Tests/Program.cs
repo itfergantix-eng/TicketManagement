@@ -143,6 +143,67 @@ internal static class Program
         InspectReportDropdowns(window);
         InspectBulk(window, VirtualKeyShort.KEY_3, "AI Handoff", "CopyHandoff", "# General Task Review");
         InspectInsights(window);
+        InspectStudio(window);
+    }
+
+    private static void InspectStudio(Window window)
+    {
+        GoTo(VirtualKeyShort.KEY_1, "Workboard Studio");
+        const string search = "Penanda uji 0002";
+        ById(window, "BoardSearchInput").AsTextBox().Text = search;
+        WaitFor(() => Count(window, "1 dari 5005 tiket"), "filter Studio sebelum drill-down");
+        ById(window, "StudioTableView").Click();
+        var table = ById(window, "StudioTicketTable");
+        FindRow(table, "Tiket uji 0002");
+        ById(window, "StudioBoardView").Click();
+        WaitFor(() => Count(window, "1 dari 5005 tiket"), "Board memakai filter Table yang sama");
+
+        OpenOverdue("OpenInsightTable");
+        table = ById(window, "StudioTicketTable");
+        var row = FindRow(table, "Tiket uji 0001");
+        WaitFor(() => row.Patterns.SelectionItem.Pattern.IsSelected.Value ? row : null, "pilihan tiket dari Insights di Table");
+        row.Focus();
+        Keyboard.Type(VirtualKeyShort.ENTER);
+        WaitFor(() => ById(window, "TicketHeading").Name == "Tiket uji 0001" ? window : null, "detail tiket dari Table");
+        ById(window, "StudioBoardView").Click();
+        WaitFor(() => ById(window, "BoardScroll").Properties.IsOffscreen.ValueOrDefault == false ? window : null,
+            "Board muncul saat detail tetap terbuka");
+        WaitFor(() => ById(window, "TicketHeading").Name == "Tiket uji 0001" ? window : null, "panel detail sama setelah pindah");
+        ById(window, "StudioTableView").Click();
+        row = FindRow(ById(window, "StudioTicketTable"), "Tiket uji 0001");
+        WaitFor(() => row.Patterns.SelectionItem.Pattern.IsSelected.Value ? row : null, "pilihan tetap setelah kembali ke Table");
+        ById(window, "CloseButton").AsButton().Invoke();
+        ById(window, "ClearInsightScope").AsButton().Invoke();
+        WaitFor(() => Count(window, "1 dari 5005 tiket"), "filter sebelum Insights dipulihkan");
+        FindRow(ById(window, "StudioTicketTable"), "Tiket uji 0002");
+        WaitFor(() => ById(window, "BoardSearchInput").AsTextBox().Text == search ? window : null, "teks filter dipulihkan");
+
+        OpenOverdue("OpenInsightBoard");
+        WaitFor(() => ById(window, "BoardScroll").Properties.IsOffscreen.ValueOrDefault == false ? window : null,
+            "tombol drill-down membuka Board");
+        WaitFor(() => window.FindFirstDescendant(criteria => criteria.ByName("Tiket uji 0001")), "kartu sesuai scope Insights");
+        Console.WriteLine("Studio berbagi filter, pilihan tiket, dan detail. Kedua tujuan Insights memakai kelompok tiket yang sama.");
+
+        void GoTo(VirtualKeyShort shortcut, string heading)
+        {
+            window.Focus();
+            Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, shortcut);
+            WaitFor(() => ById(window, "PageHeading").Name == heading ? window : null, heading);
+        }
+
+        void OpenOverdue(string destination)
+        {
+            GoTo(VirtualKeyShort.KEY_4, "Insights");
+            ById(window, "Insight-Overdue").AsButton().Invoke();
+            FindRow(ById(window, "TicketResults"), "Tiket uji 0001");
+            ById(window, destination).AsButton().Invoke();
+            WaitFor(() => Count(window, "1 dari 1 tiket"), "Studio menampilkan kelompok tiket Insights");
+            WaitFor(() => ById(window, "StudioInsightHeading").Name.Contains("Tiket terlambat", StringComparison.Ordinal) ? window : null,
+                "judul kelompok tiket Insights");
+        }
+
+        static AutomationElement FindRow(AutomationElement list, string title) =>
+            WaitFor(() => list.FindFirstDescendant(criteria => criteria.ByName(title)), title);
     }
 
     private static void InspectInsights(Window window)

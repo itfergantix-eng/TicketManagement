@@ -18,6 +18,7 @@ public enum WorkboardPage
 
 public sealed record NavigationOption(WorkboardPage Page, string Label, string Icon);
 public sealed record AppearanceOption(AppearanceMode Mode, string Label);
+public enum StudioView { Board, Table }
 
 internal sealed partial class ShellViewModel(
     string[] args,
@@ -53,6 +54,15 @@ internal sealed partial class ShellViewModel(
     public bool IsExporting => reports?.IsExporting == true || handoff?.IsExporting == true;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBoardView), nameof(IsTableView))]
+    public partial StudioView StudioMode { get; set; }
+    public bool IsBoardView => StudioMode == StudioView.Board;
+    public bool IsTableView => StudioMode == StudioView.Table;
+
+    [ObservableProperty]
+    public partial IReadOnlyList<TicketSummary> StudioTickets { get; private set; } = [];
+
+    [ObservableProperty]
     public partial TicketSummary? SelectedTicket { get; set; }
 
     [ObservableProperty]
@@ -76,7 +86,7 @@ internal sealed partial class ShellViewModel(
 
     public IReadOnlyList<NavigationOption> Navigation { get; } =
     [
-        new(WorkboardPage.Board, "Board", "\uECAA"),
+        new(WorkboardPage.Board, "Studio", "\uECAA"),
         new(WorkboardPage.Reports, "Laporan", "\uE8A5"),
         new(WorkboardPage.Handoff, "AI Handoff", "\uE724"),
         new(WorkboardPage.Insights, "Insights", "\uE9D9"),
@@ -95,7 +105,7 @@ internal sealed partial class ShellViewModel(
     [NotifyPropertyChangedFor(nameof(PageTicketFeedback))]
     public partial WorkboardPage SelectedPage { get; set; }
 
-    public string PageTitle => Navigation[(int)SelectedPage].Label;
+    public string PageTitle => SelectedPage == WorkboardPage.Board ? "Workboard Studio" : Navigation[(int)SelectedPage].Label;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanEditAppearance))]
@@ -338,6 +348,7 @@ internal sealed partial class ShellViewModel(
         {
             SelectedTicket = null;
         }
+        StudioTickets = result.Tickets;
     }
 
     public void Dispose()

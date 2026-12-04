@@ -10,15 +10,15 @@ public enum BoardSort { Recent, Priority, DueDate }
 public sealed record BoardCriteria(
     string Search = "", string Status = "", string Category = "", string Department = "",
     TicketPriority? Priority = null, bool OnlyOverdue = false, BoardScope Scope = BoardScope.All,
-    BoardSort Sort = BoardSort.Recent)
+    BoardSort Sort = BoardSort.Recent, IReadOnlySet<string>? TicketIds = null)
 {
     public bool IsFiltered => Search.Length > 0 || Status.Length > 0 || Category.Length > 0
-        || Department.Length > 0 || Priority.HasValue || OnlyOverdue || Scope != BoardScope.All;
+        || Department.Length > 0 || Priority.HasValue || OnlyOverdue || Scope != BoardScope.All || TicketIds is not null;
 }
 
 public sealed record BoardResult(
     IReadOnlyDictionary<string, int> Positions, int Total, int Active, int Overdue, int Deferred,
-    IReadOnlyList<string> Categories, IReadOnlyList<string> Departments);
+    IReadOnlyList<string> Categories, IReadOnlyList<string> Departments, IReadOnlyList<TicketSummary> Tickets);
 
 public static class BoardQuery
 {
@@ -35,7 +35,7 @@ public static class BoardQuery
         foreach (var ticket in source)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (ticket.DeletedAt.HasValue)
+            if (ticket.DeletedAt.HasValue || criteria.TicketIds?.Contains(ticket.Id) == false)
             {
                 continue;
             }
@@ -59,13 +59,14 @@ public static class BoardQuery
             positions.Add(visible[index].Id, index);
         }
 
-        return new BoardResult(positions, total, active, overdue, deferred, Sorted(categories), Sorted(departments));
+        return new BoardResult(positions, total, active, overdue, deferred, Sorted(categories), Sorted(departments), visible);
     }
 
     public static bool Matches(TicketSummary ticket, BoardCriteria criteria, DateOnly today,
         IReadOnlySet<string>? extraMatches = null)
     {
-        if (ticket.DeletedAt.HasValue || (criteria.Priority.HasValue && ticket.Priority != criteria.Priority)
+        if (ticket.DeletedAt.HasValue || criteria.TicketIds?.Contains(ticket.Id) == false
+            || (criteria.Priority.HasValue && ticket.Priority != criteria.Priority)
             || !MatchesFacet(ticket.Status, criteria.Status) || !MatchesFacet(ticket.Category, criteria.Category)
             || !MatchesFacet(ticket.Department, criteria.Department))
         {

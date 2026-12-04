@@ -56,6 +56,16 @@ public partial class InsightsView : UserControl
             await window.OpenInsightTicket(ticket, FocusTicketResults, e is MouseButtonEventArgs);
     }
 
+    private async void OpenInStudio(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: StudioView mode } && DataContext is InsightsViewModel { Selected: { } segment }
+            && Window.GetWindow(this) is MainWindow window)
+        {
+            var ticketId = (TicketResults.SelectedItem as TicketSummary)?.Id;
+            await window.OpenInsightInStudio(segment, ticketId, mode);
+        }
+    }
+
     private void OpenByKey(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter || TicketResults.SelectedItem is null) return;

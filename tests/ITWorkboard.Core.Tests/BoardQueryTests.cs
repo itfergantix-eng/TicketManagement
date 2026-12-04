@@ -92,6 +92,28 @@ public sealed class BoardQueryTests
     }
 
     [Fact]
+    public void InsightIdsRestrictRowsCountsAndFacetsBeforeApplyingBoardFilters()
+    {
+        var overdue = Card("IT-01", dueDate: "2026-11-27", category: "Jaringan");
+        var done = Card("IT-02", TicketStatuses.Done, category: "Perangkat");
+        var deleted = Card("IT-03", category: "Arsip") with { DeletedAt = Timestamp };
+        var unrelated = Card("IT-04", category: "Akun");
+        var criteria = new BoardCriteria(OnlyOverdue: true,
+            TicketIds: new HashSet<string>([overdue.Id, done.Id, deleted.Id, "IT-MISSING"], StringComparer.Ordinal));
+
+        var token = TestContext.Current.CancellationToken;
+        var result = BoardQuery.Evaluate([unrelated, deleted, done, overdue], criteria, Today, cancellationToken: token);
+        Assert.True(criteria.IsFiltered);
+        Assert.False(BoardQuery.Matches(unrelated, criteria with { OnlyOverdue = false }, Today));
+        Assert.Equal((2, 1, 1), (result.Total, result.Active, result.Overdue));
+        Assert.Equal(new[] { "Jaringan", "Perangkat" }, result.Categories);
+        Assert.Equal(overdue.Id, Assert.Single(result.Tickets).Id);
+        Assert.Equal(overdue.Id, Assert.Single(result.Positions).Key);
+        Assert.Empty(BoardQuery.Evaluate([overdue], criteria with { TicketIds = new HashSet<string>() }, Today,
+            cancellationToken: token).Tickets);
+    }
+
+    [Fact]
     public void FacetsCollapseCaseAndCanonicalVariantsAndOmitBlanks()
     {
         var result = BoardQuery.Evaluate(

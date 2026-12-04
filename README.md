@@ -1,6 +1,6 @@
 # IT Workboard
 
-Aplikasi Windows untuk mencatat pekerjaan IT, melacak tiket di Kanban, dan menyusun laporan dari pekerjaan yang sudah selesai. Workspace tersimpan lokal di SQLite. Kamu memilih tiket dan informasi yang akan disalin atau diekspor.
+Aplikasi Windows untuk mencatat pekerjaan IT, melacak tiket di Workboard Studio, dan menyusun laporan dari pekerjaan yang sudah selesai. Workspace tersimpan lokal di SQLite. Kamu memilih tiket dan informasi yang akan disalin atau diekspor.
 
 [Unduhan Windows x64](https://github.com/itfergantix-eng/TicketManagement/releases) · [Panduan penggunaan](docs/USER_GUIDE.md)
 
@@ -10,7 +10,8 @@ Aplikasi Windows untuk mencatat pekerjaan IT, melacak tiket di Kanban, dan menyu
 
 ## Yang bisa dikerjakan
 
-- **Kelola tiket.** Buat tiket dengan Ctrl+N, seret kartu antarstatus, dan simpan catatan progres serta riwayat status. Tekan Ctrl+F untuk mencari dan Ctrl+K untuk membuka palet perintah.
+- **Kelola tiket di Studio.** Beralih antara Board Kanban dan Table dengan pencarian, filter, urutan, tiket terpilih, dan panel detail yang sama. Buat tiket dengan Ctrl+N, seret kartu antarstatus di Board, dan simpan catatan progres serta riwayat status. Tekan Ctrl+F untuk mencari atau Ctrl+K untuk membuka palet perintah.
+- **Tinjau pekerjaan di Insights.** Lihat tiket yang dibuat dan selesai per minggu, usia backlog, dan tiket terlambat. Pilih batang atau angka untuk membuka kelompok tiketnya di Board atau Table.
 - **Susun laporan IT.** Pilih penyelesaian dari minggu, bulan, atau rentang tanggal tertentu. Tinjau hasil sebelum menyalin teks atau mengekspor Markdown dan CSV.
 - **Siapkan konteks untuk AI.** Pilih tiket aktif dan buat dokumen Markdown secara offline. Peminta dan departemen disembunyikan secara default. Kamu menentukan sendiri ke mana hasilnya dibagikan.
 - **Kelola data lokal.** Impor daftar Notepad dengan pratinjau, buat backup SQLite, atau pulihkan workspace melalui Pengaturan.
@@ -22,6 +23,8 @@ Aplikasi Windows untuk mencatat pekerjaan IT, melacak tiket di Kanban, dan menyu
 3. Buat tiket pertama dengan **Ctrl+N** atau ubah tema di **Pengaturan → Tampilan**.
 
 Data workspace standar berada di `%LOCALAPPDATA%\ITWorkboard`. Lihat [panduan Windows](docs/WINDOWS_RELEASE.md) untuk checksum, lokasi backup, pembaruan, dan pemulihan.
+
+Untuk memeriksa dan memasang preview terbaru saat membuka aplikasi, ikuti [panduan launcher Start Menu](docs/WINDOWS_RELEASE.md#preview-otomatis-melalui-start-menu).
 
 ## Build dari source
 

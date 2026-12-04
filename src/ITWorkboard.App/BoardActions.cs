@@ -123,13 +123,6 @@ public partial class MainWindow
         if (ReferenceEquals(sender, e.OriginalSource) && e.AddedItems.Count > 0 && e.AddedItems[0] is TicketSummary selected)
         {
             model.SelectedTicket = selected;
-            foreach (var other in VisualChildren<ListBox>(PageViewport))
-            {
-                if (other.DataContext is BoardColumn && !ReferenceEquals(other, sender))
-                {
-                    other.SelectedIndex = -1;
-                }
-            }
         }
     }
 
@@ -147,29 +140,62 @@ public partial class MainWindow
         }
     }
 
-    private void FocusBoardSelection()
+    private void FocusBoardSelection(bool moveFocus = true)
     {
         _ = Dispatcher.BeginInvoke(() =>
         {
             if (model.SelectedTicket is { } selected)
             {
-                var list = VisualChildren<ListBox>(PageViewport).FirstOrDefault(column => column.Items.Contains(selected));
+                var list = VisualChildren<ListBox>(PageViewport).FirstOrDefault(view => view.IsVisible && view.Items.Contains(selected));
                 if (list is not null)
                 {
-                    list.SelectedItem = selected;
                     list.ScrollIntoView(selected);
                     list.UpdateLayout();
                     if (list.ItemContainerGenerator.ContainerFromItem(selected) is ListBoxItem card)
                     {
                         card.BringIntoView();
-                        card.Focus();
+                        if (moveFocus) card.Focus();
                         return;
                     }
                 }
             }
 
-            NavigationList.Focus();
+            if (moveFocus) NavigationList.Focus();
         });
+    }
+
+    private void ShowStudioMode(object sender, RoutedEventArgs e)
+    {
+        if (sender is not RadioButton { Tag: StudioView mode } || mode == model.StudioMode) return;
+        model.StudioMode = mode;
+        FocusBoardSelection(moveFocus: false);
+    }
+
+    internal async Task OpenInsightInStudio(InsightSegment segment, string? ticketId, StudioView view)
+    {
+        if (!CanUseTickets) return;
+        if (editor is not null)
+        {
+            if (editor.TicketId == ticketId)
+            {
+                detailPage = WorkboardPage.Board;
+                detailReturnFocus = null;
+            }
+            else if (!await TryCloseDetail())
+            {
+                return;
+            }
+        }
+
+        model.SelectedTicket = null;
+        model.StudioMode = view;
+        var refreshed = model.Board.OpenInsightScope(segment);
+        model.SelectedPage = WorkboardPage.Board;
+        await refreshed;
+        if (model.SelectedPage != WorkboardPage.Board || model.Board.IsSearching || model.Board.QueryFailed) return;
+
+        model.SelectedTicket = model.StudioTickets.FirstOrDefault(ticket => ticket.Id == ticketId);
+        if (editor is null) FocusBoardSelection();
     }
 
     private async Task ChangeStatus(TicketSummary ticket, string target)
