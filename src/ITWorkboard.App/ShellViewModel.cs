@@ -18,7 +18,7 @@ public enum WorkboardPage
 
 public sealed record NavigationOption(WorkboardPage Page, string Label, string Icon);
 public sealed record AppearanceOption(AppearanceMode Mode, string Label);
-public enum StudioView { Board, Table, Timeline }
+public enum StudioView { Board, Table, Timeline, Canvas }
 
 internal sealed partial class ShellViewModel(
     string[] args,
@@ -55,10 +55,14 @@ internal sealed partial class ShellViewModel(
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsBoardView), nameof(IsTableView), nameof(IsTimelineView))]
+    [NotifyPropertyChangedFor(nameof(IsCanvasView), nameof(IsTableVisible), nameof(IsTimelineVisible))]
     public partial StudioView StudioMode { get; set; }
     public bool IsBoardView => StudioMode == StudioView.Board;
     public bool IsTableView => StudioMode == StudioView.Table;
     public bool IsTimelineView => StudioMode == StudioView.Timeline;
+    public bool IsCanvasView => StudioMode == StudioView.Canvas;
+    public bool IsTableVisible => IsTableView || IsCanvasView;
+    public bool IsTimelineVisible => IsTimelineView || IsCanvasView;
     public StudioTimelineViewModel Timeline { get; } = new(TimeProvider.System);
 
     [ObservableProperty]
@@ -66,14 +70,13 @@ internal sealed partial class ShellViewModel(
 
     partial void OnStudioModeChanged(StudioView value)
     {
-        if (value != StudioView.Timeline) return;
-        Timeline.Apply(StudioTickets);
-        if (SelectedTicket is { } ticket && TimelineWeek.DueDateOf(ticket) is { } date) Timeline.ShowDate(date);
+        if (value is not (StudioView.Timeline or StudioView.Canvas)) return;
+        Timeline.Apply(StudioTickets, SelectedTicket is { } ticket ? TimelineWeek.DueDateOf(ticket) : null);
     }
 
     partial void OnStudioTicketsChanged(IReadOnlyList<TicketSummary> value)
     {
-        if (IsTimelineView) Timeline.Apply(value);
+        if (IsTimelineVisible) Timeline.Apply(value);
     }
 
     [ObservableProperty]

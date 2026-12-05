@@ -60,9 +60,33 @@
 
         <DockPanel Margin="0,0,0,8">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
-                <Button x:Name="TimelinePreviousWeek" Content="Sebelumnya" Command="{Binding Timeline.PreviousWeekCommand}" />
+                <Button x:Name="TimelinePreviousWeek" Command="{Binding Timeline.PreviousWeekCommand}"
+                        AutomationProperties.Name="Minggu sebelumnya" ToolTip="Minggu sebelumnya">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource WorkspaceButton}">
+                            <Setter Property="Content" Value="Sebelumnya" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsCanvasView}" Value="True">
+                                    <Setter Property="Content" Value="‹" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
                 <Button x:Name="TimelineCurrentWeek" Content="Minggu ini" Command="{Binding Timeline.CurrentWeekCommand}" Margin="6,0" />
-                <Button x:Name="TimelineNextWeek" Content="Berikutnya" Command="{Binding Timeline.NextWeekCommand}" />
+                <Button x:Name="TimelineNextWeek" Command="{Binding Timeline.NextWeekCommand}"
+                        AutomationProperties.Name="Minggu berikutnya" ToolTip="Minggu berikutnya">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource WorkspaceButton}">
+                            <Setter Property="Content" Value="Berikutnya" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsCanvasView}" Value="True">
+                                    <Setter Property="Content" Value="›" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
             </StackPanel>
             <TextBlock x:Name="TimelineWeekLabel" Text="{Binding Timeline.WeekLabel}" VerticalAlignment="Center"
                        TextWrapping="Wrap" Style="{StaticResource SectionHeading}" />
@@ -71,10 +95,16 @@
         <Border Grid.Row="1" Style="{StaticResource WorkPanel}" Padding="10,6" Margin="0,0,0,8">
             <StackPanel>
                 <DockPanel>
-                    <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0">
+                    <WrapPanel VerticalAlignment="Center">
                             <WrapPanel.Style>
                                 <Style TargetType="WrapPanel">
+                                    <Setter Property="DockPanel.Dock" Value="Right" />
+                                    <Setter Property="Margin" Value="8,0,0,0" />
                                     <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsCanvasView}" Value="True">
+                                            <Setter Property="DockPanel.Dock" Value="Bottom" />
+                                            <Setter Property="Margin" Value="0,6,0,0" />
+                                        </DataTrigger>
                                         <DataTrigger Binding="{Binding SelectedTicket}" Value="{x:Null}">
                                             <Setter Property="IsEnabled" Value="False" />
                                         </DataTrigger>
@@ -85,7 +115,17 @@
                                 </Style>
                             </WrapPanel.Style>
                             <Label Content="_Jatuh tempo" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center"
-                                   Target="{Binding ElementName=TimelineDateInput}" Foreground="{DynamicResource TextBrush}" />
+                                   Target="{Binding ElementName=TimelineDateInput}" Foreground="{DynamicResource TextBrush}">
+                                <Label.Style>
+                                    <Style TargetType="Label">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsCanvasView}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Label.Style>
+                            </Label>
                             <TextBox x:Name="TimelineDateInput" DataContext="{Binding SelectedTicket}" DataContextChanged="OnDateTicketChanged"
                                      TextChanged="OnDateInputChanged" Width="104" MinHeight="34" ToolTip="YYYY-MM-DD"
                                      AutomationProperties.Name="Tanggal jatuh tempo (YYYY-MM-DD)" />
@@ -96,7 +136,8 @@
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding SelectedTicket.Title, TargetNullValue='Pilih tiket untuk dijadwalkan', FallbackValue='Pilih tiket untuk dijadwalkan'}"
                                    FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="Klik hari atau isi tanggal (YYYY-MM-DD)." Style="{StaticResource MutedText}" FontSize="12" />
+                        <TextBlock Text="Klik hari atau isi tanggal (YYYY-MM-DD)." Style="{StaticResource MutedText}" FontSize="12"
+                                   TextWrapping="Wrap" />
                     </StackPanel>
                 </DockPanel>
                 <TextBlock x:Name="DateError" Style="{StaticResource OptionalFeedback}" Margin="0,4,0,0"
@@ -104,7 +145,22 @@
             </StackPanel>
         </Border>
 
-        <ItemsControl Grid.Row="2" ItemsSource="{Binding Timeline.Days}" AutomationProperties.Name="Jatuh tempo per hari">
+        <Grid Grid.Row="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+        <ItemsControl ItemsSource="{Binding Timeline.Days}" AutomationProperties.Name="Jatuh tempo per hari">
+            <ItemsControl.Style>
+                <Style TargetType="ItemsControl">
+                    <Setter Property="Grid.RowSpan" Value="2" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsCanvasView}" Value="True">
+                            <Setter Property="Grid.RowSpan" Value="1" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ItemsControl.Style>
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
@@ -113,7 +169,8 @@
                     <Border Style="{StaticResource WorkPanel}" Margin="0,0,4,0">
                         <DockPanel>
                             <Button DockPanel.Dock="Top" Click="PickDay" HorizontalContentAlignment="Stretch" Padding="6,4"
-                                    ToolTip="Isi tanggal untuk tiket terpilih" AutomationProperties.Name="{Binding AccessibleDate}">
+                                    ToolTip="Isi tanggal untuk tiket terpilih" AutomationProperties.Name="{Binding AccessibleDate}"
+                                    AutomationProperties.HelpText="{Binding Tickets.Count, StringFormat='{}{0} tiket'}">
                                 <Button.Style>
                                     <Style TargetType="Button" BasedOn="{StaticResource WorkspaceButton}">
                                         <Style.Triggers>
@@ -130,17 +187,62 @@
                                 </Button.Style>
                                 <StackPanel>
                                     <TextBlock Text="{Binding WeekdayLabel}" Style="{StaticResource MutedText}" FontSize="11" />
-                                    <TextBlock Text="{Binding DateLabel}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{Binding Tickets.Count, StringFormat='{}{0} tiket'}" Style="{StaticResource MutedText}" FontSize="11" />
+                                    <TextBlock FontWeight="SemiBold">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="{Binding DateLabel}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding DataContext.IsCanvasView, RelativeSource={RelativeSource AncestorType=local:StudioTimelineView}}"
+                                                                 Value="True">
+                                                        <Setter Property="Text" Value="{Binding CompactDateLabel}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding Tickets.Count, StringFormat='{}{0} tiket'}" Style="{StaticResource MutedText}" FontSize="11"
+                                               TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </Button>
-                            <ListBox Style="{StaticResource TimelineList}" ItemsSource="{Binding Tickets}"
-                                     ItemTemplate="{StaticResource DateLaneTicket}" AutomationProperties.Name="{Binding AccessibleDate}" />
+                            <ListBox ItemsSource="{Binding Tickets}" ItemTemplate="{StaticResource DateLaneTicket}"
+                                     AutomationProperties.Name="{Binding AccessibleDate}">
+                                <ListBox.Style>
+                                    <Style TargetType="ListBox" BasedOn="{StaticResource TimelineList}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding DataContext.IsCanvasView, RelativeSource={RelativeSource AncestorType=local:StudioTimelineView}}"
+                                                         Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ListBox.Style>
+                            </ListBox>
                         </DockPanel>
                     </Border>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+            <Border Grid.Row="1" Style="{StaticResource WorkPanel}" Margin="0,4,4,0" Padding="6,0"
+                    Visibility="{Binding IsCanvasView, Converter={StaticResource VisibleWhenTrue}}">
+                <Grid>
+                    <ListBox x:Name="TimelineWeekAgenda" Style="{StaticResource TimelineList}"
+                             ItemsSource="{Binding Timeline.WeekTickets}" ItemTemplate="{StaticResource TimelineListTicket}"
+                             AutomationProperties.Name="Tiket terjadwal minggu ini" />
+                    <TextBlock Text="Belum ada tiket terjadwal pada minggu ini." IsHitTestVisible="False" Margin="7,6">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Timeline.WeekTickets.Count}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </Border>
+        </Grid>
 
         <Grid Grid.Row="3" Margin="0,8,4,0">
             <Grid.ColumnDefinitions>
@@ -159,10 +261,21 @@
             <Border Grid.Column="2" Style="{StaticResource WorkPanel}" Padding="6">
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="4,0,4,4">
-                        <Button x:Name="TimelineGoToTicketWeek" DockPanel.Dock="Right" Content="Lihat minggu tiket"
-                                Click="ShowTicketWeek" Style="{StaticResource DueDateAction}" Padding="8,2" Margin="6,0,0,0" />
+                        <Button x:Name="TimelineGoToTicketWeek" DockPanel.Dock="Right" Click="ShowTicketWeek" Padding="8,2" Margin="6,0,0,0"
+                                AutomationProperties.Name="Lihat minggu tiket">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource DueDateAction}">
+                                    <Setter Property="Content" Value="Lihat minggu tiket" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsCanvasView}" Value="True">
+                                            <Setter Property="Content" Value="Ke minggu" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
                         <TextBlock Text="{Binding Timeline.OutsideWeek.Count, StringFormat='Di luar minggu ({0})'}"
-                                   VerticalAlignment="Center" FontWeight="SemiBold" />
+                                   VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap" />
                     </DockPanel>
                     <ListBox x:Name="TimelineOutsideWeek" Style="{StaticResource TimelineList}" ItemsSource="{Binding Timeline.OutsideWeek}"
                              ItemTemplate="{StaticResource TimelineListTicket}" AutomationProperties.Name="Tiket di luar minggu" />

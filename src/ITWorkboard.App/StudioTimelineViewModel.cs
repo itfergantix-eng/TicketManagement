@@ -8,6 +8,7 @@ namespace ITWorkboard.App;
 internal sealed record TimelineDayView(TimelineDay Day, string WeekdayLabel, string DateLabel, string AccessibleDate, bool IsToday)
 {
     public IReadOnlyList<TicketSummary> Tickets => Day.Tickets;
+    public string CompactDateLabel => Day.Date.Day.ToString(CultureInfo.InvariantCulture);
 }
 
 internal sealed partial class StudioTimelineViewModel(TimeProvider clock) : ObservableObject
@@ -17,6 +18,7 @@ internal sealed partial class StudioTimelineViewModel(TimeProvider clock) : Obse
     private IReadOnlyList<TicketSummary> tickets = [];
 
     [ObservableProperty] public partial IReadOnlyList<TimelineDayView> Days { get; private set; } = [];
+    [ObservableProperty] public partial IReadOnlyList<TicketSummary> WeekTickets { get; private set; } = [];
     [ObservableProperty] public partial IReadOnlyList<TicketSummary> Unscheduled { get; private set; } = [];
     [ObservableProperty] public partial IReadOnlyList<TicketSummary> OutsideWeek { get; private set; } = [];
     [ObservableProperty] public partial string WeekLabel { get; private set; } = "";
@@ -24,8 +26,9 @@ internal sealed partial class StudioTimelineViewModel(TimeProvider clock) : Obse
     public bool CanGoBack => start.DayNumber >= 7;
     public bool CanGoForward => start.DayNumber <= DateOnly.MaxValue.DayNumber - 7;
 
-    public void Apply(IReadOnlyList<TicketSummary> filteredTickets)
+    public void Apply(IReadOnlyList<TicketSummary> filteredTickets, DateOnly? revealDate = null)
     {
+        if (revealDate is { } date) start = InsightsCalendar.WeekStart(date);
         tickets = filteredTickets;
         Refresh();
     }
@@ -55,6 +58,7 @@ internal sealed partial class StudioTimelineViewModel(TimeProvider clock) : Obse
         var today = Today;
         Days = week.Days.Select(day => new TimelineDayView(day, day.Date == today ? "Hari ini" : day.Date.ToString("ddd", Indonesian),
             day.Date.ToString("d MMM", Indonesian), day.Date.ToString("dddd, d MMMM yyyy", Indonesian), day.Date == today)).ToArray();
+        WeekTickets = week.Days.SelectMany(day => day.Tickets).ToArray();
         Unscheduled = week.Unscheduled;
         OutsideWeek = week.OutsideWeek;
         WeekLabel = new ReportPeriod(start, week.Days[^1].Date, ReportPreset.Custom, clock.LocalTimeZone).DisplayRange();

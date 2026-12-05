@@ -13,9 +13,12 @@ public partial class StudioTimelineView : UserControl
     private void SelectTicket(object sender, SelectionChangedEventArgs e)
     {
         if (ReferenceEquals(sender, e.OriginalSource) && e.AddedItems.Count > 0 &&
-            e.AddedItems[0] is TicketSummary ticket && DataContext is ShellViewModel model)
+            e.AddedItems[0] is TicketSummary ticket && DataContext is ShellViewModel model &&
+            ticket.Id != model.SelectedTicket?.Id)
         {
             model.SelectedTicket = ticket;
+            if (model.IsCanvasView && Window.GetWindow(this) is MainWindow window)
+                window.FocusBoardSelection(moveFocus: false);
         }
     }
 

@@ -145,6 +145,56 @@ internal static class Program
         InspectInsights(window);
         InspectStudio(window);
         InspectTimeline(window);
+        InspectCanvas(window);
+    }
+
+    private static void InspectCanvas(Window window)
+    {
+        const string first = "Tiket uji 0001";
+        const string second = "Tiket uji 0002";
+        ById(window, "ClearInsightScope").AsButton().Invoke();
+        var search = ById(window, "BoardSearchInput").AsTextBox();
+        search.Text = "Tiket uji 000";
+        WaitFor(() => Count(window, "9 dari 5005 tiket"), "Canvas memakai filter Studio");
+        ById(window, "StudioCanvasMode").Click();
+        var table = ById(window, "StudioTicketTable");
+        var agenda = ById(window, "TimelineWeekAgenda");
+        var unscheduled = ById(window, "TimelineUnscheduled");
+        if (table.BoundingRectangle.Right > agenda.BoundingRectangle.Left)
+            throw new InvalidOperationException("Table dan Timeline tidak tampil berdampingan.");
+
+        Row(table, first).Patterns.SelectionItem.Pattern.Select();
+        WaitFor(() => IsSelected(unscheduled, first), "pilihan dari Table disorot di Timeline");
+        var date = DateOnly.FromDateTime(DateTime.Today).AddDays(14).ToString("yyyy-MM-dd");
+        ById(window, "TimelineDateInput").AsTextBox().Text = date;
+        ById(window, "TimelineSaveDate").AsButton().Invoke();
+        WaitFor(() => IsSelected(agenda, first), "tiket dipilih pada minggu jatuh tempo yang baru");
+        WaitFor(() => IsSelected(table, first)?.FindFirstDescendant(criteria => criteria.ByName(date)),
+            "tanggal yang disimpan langsung terlihat di Table tanpa ganti tampilan");
+
+        Row(unscheduled, second).Patterns.SelectionItem.Pattern.Select();
+        WaitFor(() => IsSelected(table, second), "pilihan dari Timeline disorot di Table");
+        ById(window, "TimelineNextWeek").AsButton().Invoke();
+        WaitFor(() => FindRow(ById(window, "TimelineOutsideWeek"), first), "pindah ke minggu lain");
+        Row(table, first).Patterns.SelectionItem.Pattern.Select();
+        WaitFor(() => IsSelected(agenda, first), "memilih tiket di Table membuka minggu yang sesuai");
+
+        search.Text = "Penanda uji 0002";
+        WaitFor(() => Count(window, "1 dari 5005 tiket"), "satu filter menyaring kedua panel");
+        Row(table, second);
+        Row(unscheduled, second);
+        if (FindRow(table, first) is not null || FindRow(agenda, first) is not null)
+            throw new InvalidOperationException("Tiket di luar filter masih tampil di Canvas.");
+        Console.WriteLine("Canvas menampilkan Table dan Timeline berdampingan, dengan pilihan dua arah dan tanggal yang langsung sinkron.");
+
+        static AutomationElement? FindRow(AutomationElement list, string title) =>
+            list.FindFirstDescendant(criteria => criteria.ByControlType(ControlType.ListItem).And(criteria.ByName(title)));
+
+        static AutomationElement Row(AutomationElement list, string title) =>
+            WaitFor(() => FindRow(list, title), title);
+
+        static AutomationElement? IsSelected(AutomationElement list, string title) =>
+            FindRow(list, title) is { } row && row.Patterns.SelectionItem.Pattern.IsSelected.Value ? row : null;
     }
 
     private static void InspectTimeline(Window window)

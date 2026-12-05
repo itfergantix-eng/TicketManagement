@@ -126,6 +126,17 @@ public partial class MainWindow
         }
     }
 
+    private void SelectStudioTableTicket(object sender, SelectionChangedEventArgs e)
+    {
+        if (!ReferenceEquals(sender, e.OriginalSource) || e.AddedItems.Count == 0 ||
+            e.AddedItems[0] is not TicketSummary selected || selected.Id == model.SelectedTicket?.Id) return;
+
+        model.SelectedTicket = selected;
+        if (!model.IsCanvasView) return;
+        if (TimelineWeek.DueDateOf(selected) is { } date) model.Timeline.ShowDate(date);
+        FocusBoardSelection(moveFocus: false);
+    }
+
     private static IEnumerable<T> VisualChildren<T>(DependencyObject visual) where T : DependencyObject
     {
         if (visual is T match)
@@ -144,23 +155,23 @@ public partial class MainWindow
     {
         _ = Dispatcher.BeginInvoke(() =>
         {
+            ListBoxItem? focusTarget = null;
             if (model.SelectedTicket is { } selected)
             {
-                var list = VisualChildren<ListBox>(PageViewport).FirstOrDefault(view => view.IsVisible && view.Items.Contains(selected));
-                if (list is not null)
+                var lists = VisualChildren<ListBox>(PageViewport).Where(view => view.IsVisible && view.Items.Contains(selected));
+                foreach (var list in lists)
                 {
                     list.ScrollIntoView(selected);
                     list.UpdateLayout();
                     if (list.ItemContainerGenerator.ContainerFromItem(selected) is ListBoxItem card)
                     {
                         card.BringIntoView();
-                        if (moveFocus) card.Focus();
-                        return;
+                        focusTarget ??= card;
                     }
                 }
             }
 
-            if (moveFocus) NavigationList.Focus();
+            if (moveFocus) ((Control?)focusTarget ?? NavigationList).Focus();
         });
     }
 
@@ -183,13 +194,13 @@ public partial class MainWindow
                 : await activeEditor.SetTimelineDueDate(date);
             if (summary is null) return;
 
-            var reveal = model.IsTimelineView && model.SelectedTicket?.Id == ticket.Id;
+            var reveal = model.IsTimelineVisible && model.SelectedTicket?.Id == ticket.Id;
             if (reveal && date is { } scheduled) model.Timeline.ShowDate(scheduled);
             await model.UpdateTicketLists(summary, select: false);
             model.TicketFeedback = date.HasValue
                 ? $"Jatuh tempo {ticket.Id} diatur ke {summary.DueDate}."
                 : $"Jatuh tempo {ticket.Id} dihapus.";
-            if (reveal && model.IsTimelineView) FocusBoardSelection(moveFocus: false);
+            if (reveal && model.IsTimelineVisible) FocusBoardSelection(moveFocus: false);
         }
         catch (Exception error) when (TicketUiErrors.IsStorageFailure(error))
         {

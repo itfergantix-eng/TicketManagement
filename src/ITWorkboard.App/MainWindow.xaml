@@ -137,7 +137,7 @@
             <Border Style="{StaticResource WorkPanel}" ClipToBounds="True">
                     <ListBox x:Name="StudioTicketTable" AutomationProperties.Name="Tabel tiket"
                              ItemsSource="{Binding StudioTickets}" SelectedItem="{Binding SelectedTicket, Mode=OneWay}"
-                             IsSynchronizedWithCurrentItem="False" SelectionChanged="SelectBoardTicket"
+                             IsSynchronizedWithCurrentItem="False" SelectionChanged="SelectStudioTableTicket"
                              PreviewKeyDown="OpenTicketByKey" MouseDoubleClick="OpenTicketByDoubleClick"
                              ItemContainerStyle="{StaticResource StudioRow}" Padding="0" BorderThickness="0"
                              Background="Transparent"
@@ -152,15 +152,15 @@
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="2*" />
-                                                    <ColumnDefinition Width="108" />
-                                                    <ColumnDefinition Width="84" />
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="106" />
+                                                    <ColumnDefinition x:Name="HeaderStatusColumn" Width="108" />
+                                                    <ColumnDefinition x:Name="HeaderPriorityColumn" Width="84" />
+                                                    <ColumnDefinition x:Name="HeaderCategoryColumn" Width="*" />
+                                                    <ColumnDefinition x:Name="HeaderDueColumn" Width="106" />
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Text="Tiket" FontWeight="SemiBold" />
-                                                <TextBlock Grid.Column="1" Text="Status" FontWeight="SemiBold" />
+                                                <TextBlock x:Name="HeaderStatus" Grid.Column="1" Text="Status" FontWeight="SemiBold" />
                                                 <TextBlock Grid.Column="2" Text="Prioritas" FontWeight="SemiBold" />
-                                                <TextBlock Grid.Column="3" Text="Kategori" FontWeight="SemiBold" />
+                                                <TextBlock x:Name="HeaderCategory" Grid.Column="3" Text="Kategori" FontWeight="SemiBold" />
                                                 <TextBlock Grid.Column="4" Text="Jatuh tempo" FontWeight="SemiBold" />
                                             </Grid>
                                         </Border>
@@ -170,6 +170,16 @@
                                         <ItemsPresenter />
                                     </ScrollViewer>
                                 </DockPanel>
+                                <ControlTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsCanvasView}" Value="True">
+                                        <Setter TargetName="HeaderStatusColumn" Property="Width" Value="0" />
+                                        <Setter TargetName="HeaderCategoryColumn" Property="Width" Value="0" />
+                                        <Setter TargetName="HeaderPriorityColumn" Property="Width" Value="66" />
+                                        <Setter TargetName="HeaderDueColumn" Property="Width" Value="92" />
+                                        <Setter TargetName="HeaderStatus" Property="Visibility" Value="Collapsed" />
+                                        <Setter TargetName="HeaderCategory" Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </ControlTemplate.Triggers>
                             </ControlTemplate>
                         </ListBox.Template>
                         <ListBox.ItemTemplate>
@@ -177,23 +187,34 @@
                                 <Grid MinHeight="44">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="2*" />
-                                        <ColumnDefinition Width="108" />
-                                        <ColumnDefinition Width="84" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="106" />
+                                        <ColumnDefinition x:Name="RowStatusColumn" Width="108" />
+                                        <ColumnDefinition x:Name="RowPriorityColumn" Width="84" />
+                                        <ColumnDefinition x:Name="RowCategoryColumn" Width="*" />
+                                        <ColumnDefinition x:Name="RowDueColumn" Width="106" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
                                         <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
-                                        <TextBlock Text="{Binding Id}" FontSize="11" FontFamily="{StaticResource DataFont}"
+                                        <TextBlock Text="{Binding Id}" FontSize="11" FontFamily="{StaticResource DataFont}" TextTrimming="CharacterEllipsis"
                                                    Style="{StaticResource MutedText}" />
                                     </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{Binding Status}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock x:Name="RowStatus" Grid.Column="1" Text="{Binding Status}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Grid.Column="2" Text="{Binding Priority}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="3" Text="{Binding Category}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                    <TextBlock x:Name="RowCategory" Grid.Column="3" Text="{Binding Category}" VerticalAlignment="Center" Margin="0,0,8,0"
                                                TextTrimming="CharacterEllipsis" ToolTip="{Binding Category}" />
                                     <TextBlock Grid.Column="4" Text="{Binding DueDate}" VerticalAlignment="Center"
                                                FontFamily="{StaticResource DataFont}" />
                                 </Grid>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding DataContext.IsCanvasView, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                 Value="True">
+                                        <Setter TargetName="RowStatusColumn" Property="Width" Value="0" />
+                                        <Setter TargetName="RowCategoryColumn" Property="Width" Value="0" />
+                                        <Setter TargetName="RowPriorityColumn" Property="Width" Value="66" />
+                                        <Setter TargetName="RowDueColumn" Property="Width" Value="92" />
+                                        <Setter TargetName="RowStatus" Property="Visibility" Value="Collapsed" />
+                                        <Setter TargetName="RowCategory" Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
@@ -303,7 +324,13 @@
                 </StackPanel>
                 </Border>
                 <Grid Margin="0,16,0,0">
-                <ScrollViewer x:Name="BoardScroll" Margin="-8,0,-8,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" MinWidth="270" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="3*" MinWidth="368" />
+                    </Grid.ColumnDefinitions>
+                <ScrollViewer x:Name="BoardScroll" Grid.ColumnSpan="3" Margin="-8,0,-8,0"
+                              HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                               Visibility="{Binding IsBoardView, Converter={StaticResource VisibleWhenTrue}}">
                     <ItemsControl ItemsSource="{Binding BoardColumns}" MinWidth="700" MinHeight="160"
                                   Width="{Binding ViewportWidth, ElementName=BoardScroll}"
@@ -425,8 +452,51 @@
                 </ScrollViewer>
                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StudioTable}"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
-                                Visibility="{Binding IsTableView, Converter={StaticResource VisibleWhenTrue}}" />
-                <local:StudioTimelineView Visibility="{Binding IsTimelineView, Converter={StaticResource VisibleWhenTrue}}" />
+                                Visibility="{Binding IsTableVisible, Converter={StaticResource VisibleWhenTrue}}">
+                    <ContentControl.Style>
+                        <Style TargetType="ContentControl">
+                            <Setter Property="Grid.ColumnSpan" Value="3" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsCanvasView}" Value="True">
+                                    <Setter Property="Grid.ColumnSpan" Value="1" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ContentControl.Style>
+                </ContentControl>
+                <GridSplitter x:Name="StudioCanvasSplitter" Grid.Column="1" Width="10" HorizontalAlignment="Stretch"
+                              ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" KeyboardIncrement="16"
+                              FocusVisualStyle="{StaticResource FocusRing}" AutomationProperties.Name="Atur lebar panel Canvas"
+                              Visibility="{Binding IsCanvasView, Converter={StaticResource VisibleWhenTrue}}">
+                    <GridSplitter.Template>
+                        <ControlTemplate TargetType="GridSplitter">
+                            <Grid Background="Transparent">
+                                <Border x:Name="Divider" Width="2" Background="{DynamicResource SeparatorBrush}" />
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Divider" Property="Background" Value="{DynamicResource FocusBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Divider" Property="Background" Value="{DynamicResource FocusBrush}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </GridSplitter.Template>
+                </GridSplitter>
+                <local:StudioTimelineView Visibility="{Binding IsTimelineVisible, Converter={StaticResource VisibleWhenTrue}}">
+                    <local:StudioTimelineView.Style>
+                        <Style TargetType="{x:Type local:StudioTimelineView}">
+                            <Setter Property="Grid.ColumnSpan" Value="3" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsCanvasView}" Value="True">
+                                    <Setter Property="Grid.Column" Value="2" />
+                                    <Setter Property="Grid.ColumnSpan" Value="1" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </local:StudioTimelineView.Style>
+                </local:StudioTimelineView>
                 </Grid>
             </DockPanel>
         </DataTemplate>
@@ -656,6 +726,9 @@
                             <RadioButton x:Name="StudioTimelineMode" Style="{StaticResource StudioModeChoice}" GroupName="StudioMode"
                                          Content="Timeline" Tag="{x:Static local:StudioView.Timeline}" Checked="ShowStudioMode"
                                          IsChecked="{Binding IsTimelineView, Mode=OneWay}" />
+                            <RadioButton x:Name="StudioCanvasMode" Style="{StaticResource StudioModeChoice}" GroupName="StudioMode"
+                                         Content="Canvas" Tag="{x:Static local:StudioView.Canvas}" Checked="ShowStudioMode"
+                                         IsChecked="{Binding IsCanvasView, Mode=OneWay}" />
                         </StackPanel>
                         <TextBlock x:Name="PageHeading" AutomationProperties.AutomationId="PageHeading"
                                    Text="{Binding PageTitle}" Style="{StaticResource PageHeading}" />
