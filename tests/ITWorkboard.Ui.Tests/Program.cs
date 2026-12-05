@@ -299,6 +299,8 @@ internal static class Program
         {
             GoTo(VirtualKeyShort.KEY_4, "Insights");
             ById(window, "Insight-Overdue").AsButton().Invoke();
+            WaitFor(() => Count(window, "1 dari 1 tiket"), "grafik membuka pilihan di Canvas");
+            GoTo(VirtualKeyShort.KEY_4, "Insights");
             FindRow(ById(window, "TicketResults"), "Tiket uji 0001");
             ById(window, destination).AsButton().Invoke();
             WaitFor(() => Count(window, "1 dari 1 tiket"), "Studio menampilkan kelompok tiket Insights");
@@ -312,36 +314,71 @@ internal static class Program
 
     private static void InspectInsights(Window window)
     {
-        window.Focus();
-        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_4);
-        WaitFor(() => ById(window, "PageHeading").Name == "Insights" ? window : null, "halaman Insights");
-        var week = InsightsCalendar.WeekStart(DateOnly.FromDateTime(DateTime.Today))
-            .ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var week = InsightsCalendar.WeekStart(DateOnly.FromDateTime(DateTime.Today));
+        var dateCulture = System.Globalization.CultureInfo.InvariantCulture;
 
-        InspectSegment($"Insight-Opened-{week}", "Tiket dibuat", 5005);
-        InspectSegment($"Insight-Completed-{week}", "Tiket selesai", 1250);
-        InspectSegment("Insight-Age-0", "Usia tiket terbuka", 3755);
-        var overdue = InspectSegment("Insight-Overdue", "Tiket terlambat", 1, returnToCharts: false);
-        WaitFor(() => overdue.FindFirstDescendant(criteria => criteria.ByName("Tiket uji 0001")),
-            "tiket terlambat yang benar");
+        InspectSegment("Insight-Age-3", "Usia tiket terbuka", 0, 0);
+        var emptyTable = ById(window, "StudioTicketTable");
+        var emptyTimeline = ById(window, "TimelineWeekAgenda");
+        if (emptyTable.FindFirstDescendant(criteria => criteria.ByControlType(ControlType.ListItem)) is not null ||
+            emptyTimeline.FindFirstDescendant(criteria => criteria.ByControlType(ControlType.ListItem)) is not null)
+            throw new InvalidOperationException("Grafik kosong masih menampilkan tiket dari pilihan sebelumnya.");
+
+        InspectSegment($"Insight-Opened-{week.ToString("yyyy-MM-dd", dateCulture)}", "Tiket dibuat", 5005, 5004);
+        InspectSegment($"Insight-Completed-{week.ToString("yyyy-MM-dd", dateCulture)}", "Tiket selesai", 1250, 1250);
+        InspectSegment("Insight-Age-0", "Usia tiket terbuka", 3755, 3754);
+        InspectSegment("Insight-Overdue", "Tiket terlambat", 1, 0);
+        const string title = "Tiket uji 0001";
+        var selectedInTable = ById(window, "StudioTicketTable");
+        var selectedInTimeline = ById(window, "TimelineWeekAgenda");
+        WaitFor(() => selectedInTable.FindFirstDescendant(criteria => criteria.ByName(title)), "tiket terlambat di Table");
+        WaitFor(() => selectedInTimeline.FindFirstDescendant(criteria => criteria.ByName(title)), "tiket terlambat yang sama di Timeline");
+        if (selectedInTable.FindFirstDescendant(criteria => criteria.ByName("Tiket uji 0002")) is not null ||
+            selectedInTimeline.FindFirstDescendant(criteria => criteria.ByName("Tiket uji 0002")) is not null)
+            throw new InvalidOperationException("Canvas menampilkan tiket di luar kelompok Insights.");
+
+        OpenInsights();
+        var overdue = ById(window, "TicketResults");
+        var row = WaitFor(() => overdue.FindFirstDescendant(criteria => criteria.ByControlType(ControlType.ListItem)), "pilihan terakhir tetap tersedia di Insights");
+        WaitFor(() => row.Patterns.SelectionItem.Pattern.IsSelected.Value ? row : null, "tiket pertama dipilih saat kembali ke Insights");
+        row.Focus();
         Keyboard.Type(VirtualKeyShort.ENTER);
-        WaitFor(() => ById(window, "TicketHeading").Name == "Tiket uji 0001" ? window : null, "detail tiket dari Insights");
+        WaitFor(() => ById(window, "TicketHeading").Name == title ? window : null, "detail tiket dari Insights");
         ById(window, "CloseButton").AsButton().Invoke();
         WaitFor(() => overdue.IsEnabled ? overdue : null, "kembali ke hasil Insights");
-        Console.WriteLine("Insights membuka hasil untuk dibuat, selesai, usia, dan terlambat, serta detail tiket melalui keyboard.");
+        OpenPage("Studio", "Workboard Studio");
+        ById(window, "ClearInsightScope").AsButton().Invoke();
+        WaitFor(() => Count(window, "5005 dari 5005 tiket"), "filter Studio pulih setelah pilihan Insights ditutup");
+        Console.WriteLine("Klik grafik Insights langsung membuka Canvas dengan kelompok tiket yang sama di Table dan Timeline, termasuk grafik bernilai nol.");
 
-        AutomationElement InspectSegment(string id, string heading, int count, bool returnToCharts = true)
+        void OpenInsights() => OpenPage("Insights", "Insights");
+
+        void OpenPage(string itemName, string pageHeading)
         {
+            var navigation = ById(window, "NavigationList");
+            var item = WaitFor(() => navigation.FindFirstDescendant(criteria =>
+                criteria.ByControlType(ControlType.ListItem).And(criteria.ByName(itemName))), itemName);
+            item.Patterns.SelectionItem.Pattern.Select();
+            WaitFor(() => ById(window, "PageHeading").Name == pageHeading ? window : null, pageHeading);
+        }
+
+        void InspectSegment(string id, string heading, int count, int unscheduled)
+        {
+            OpenInsights();
             var chart = ById(window, id);
             if (!chart.Name.StartsWith(heading, StringComparison.Ordinal) ||
                 !chart.Name.EndsWith($", {count} tiket", StringComparison.Ordinal))
                 throw new InvalidOperationException($"Nilai grafik {id} berbeda: {chart.Name}");
             chart.AsButton().Invoke();
-            WaitFor(() => ById(window, "ResultsHeading").Name.StartsWith(heading, StringComparison.Ordinal) ? window : null,
-                $"hasil {heading}");
-            var results = ById(window, "TicketResults");
-            if (returnToCharts) ById(window, "ReturnToChart").AsButton().Invoke();
-            return results;
+            WaitFor(() => Count(window, $"{count} dari {count} tiket"), $"Canvas langsung menampilkan kelompok {heading}");
+            WaitFor(() => ById(window, "StudioCanvasMode").Patterns.SelectionItem.Pattern.IsSelected.Value ? window : null,
+                "Canvas terpilih");
+            WaitFor(() => ById(window, "StudioInsightHeading").Name.Contains(heading, StringComparison.Ordinal) ? window : null,
+                "label kelompok Insights di Canvas");
+            ById(window, "StudioTicketTable");
+            ById(window, "TimelineWeekAgenda");
+            WaitFor(() => window.FindFirstDescendant(criteria => criteria.ByName($"Tanpa tanggal ({unscheduled})")),
+                "Timeline memakai kelompok tiket yang sama");
         }
     }
 

@@ -155,6 +155,7 @@ public partial class MainWindow
     {
         _ = Dispatcher.BeginInvoke(() =>
         {
+            if (model.SelectedPage != WorkboardPage.Board) return;
             ListBoxItem? focusTarget = null;
             if (model.SelectedTicket is { } selected)
             {
@@ -214,28 +215,30 @@ public partial class MainWindow
 
     internal async Task OpenInsightInStudio(InsightSegment segment, string? ticketId, StudioView view)
     {
-        if (!CanUseTickets) return;
-        if (editor is not null)
+        if (!CanUseTickets || model.SelectedPage != WorkboardPage.Insights) return;
+        if (editor is not null && editor.TicketId != ticketId && !await TryCloseDetail()) return;
+
+        model.InsightsTicketFeedback = "";
+        await model.Board.OpenInsightScope(segment);
+        if (model.SelectedPage != WorkboardPage.Insights || model.Board.InsightHeading != segment.Heading || model.Board.IsSearching)
+            return;
+        if (model.Board.QueryFailed)
         {
-            if (editor.TicketId == ticketId)
-            {
-                detailPage = WorkboardPage.Board;
-                detailReturnFocus = null;
-            }
-            else if (!await TryCloseDetail())
-            {
-                return;
-            }
+            model.InsightsTicketFeedback = "Pilihan tiket dari Insights gagal dibuka. Coba lagi.";
+            return;
         }
 
-        model.SelectedTicket = null;
-        model.StudioMode = view;
-        var refreshed = model.Board.OpenInsightScope(segment);
-        model.SelectedPage = WorkboardPage.Board;
-        await refreshed;
-        if (model.SelectedPage != WorkboardPage.Board || model.Board.IsSearching || model.Board.QueryFailed) return;
+        if (editor is not null && editor.TicketId == ticketId)
+        {
+            detailPage = WorkboardPage.Board;
+            detailReturnFocus = null;
+        }
 
         model.SelectedTicket = model.StudioTickets.FirstOrDefault(ticket => ticket.Id == ticketId);
+        model.StudioMode = view;
+        if (view == StudioView.Canvas && model.SelectedTicket is { } selected && TimelineWeek.DueDateOf(selected) is { } date)
+            model.Timeline.ShowDate(date);
+        model.SelectedPage = WorkboardPage.Board;
         if (editor is null) FocusBoardSelection();
     }
 

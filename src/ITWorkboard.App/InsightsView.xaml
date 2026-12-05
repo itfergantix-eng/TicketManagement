@@ -71,7 +71,7 @@
                             </StackPanel>
                             <TextBlock Text="Tiket dibuat dan selesai" Style="{StaticResource SectionHeading}" />
                         </DockPanel>
-                        <TextBlock Text="8 minggu hingga hari ini. Pilih batang atau angka untuk melihat tiket."
+                        <TextBlock Text="8 minggu hingga hari ini. Pilih batang atau angka untuk membuka Canvas."
                                    Style="{StaticResource MutedText}" TextWrapping="Wrap" />
                         <ItemsControl ItemsSource="{Binding Weeks}" Margin="0,6,0,0">
                             <ItemsControl.ItemsPanel>
@@ -91,10 +91,10 @@
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
                                         <Button DataContext="{Binding Opened}" Content="{Binding}"
-                                                ContentTemplate="{StaticResource WeeklyBar}" Click="SelectSegment"
+                                                ContentTemplate="{StaticResource WeeklyBar}" Click="OpenSegmentInCanvas"
                                                 Style="{StaticResource WeeklyChartButton}" Foreground="{DynamicResource StatusInProgressBrush}" />
                                         <Button Grid.Column="1" DataContext="{Binding Completed}" Content="{Binding}"
-                                                ContentTemplate="{StaticResource WeeklyBar}" Click="SelectSegment"
+                                                ContentTemplate="{StaticResource WeeklyBar}" Click="OpenSegmentInCanvas"
                                                 Style="{StaticResource WeeklyChartButton}" Foreground="{DynamicResource StatusDoneBrush}" />
                                         <Border Grid.Row="1" Grid.ColumnSpan="2" BorderThickness="0,1,0,0"
                                                 BorderBrush="{DynamicResource SeparatorBrush}" Padding="0,5,0,0">
@@ -122,7 +122,7 @@
                             <ItemsControl ItemsSource="{Binding Backlog}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Button Click="SelectSegment" Style="{StaticResource ChartButton}" MinHeight="44">
+                                        <Button Click="OpenSegmentInCanvas" Style="{StaticResource ChartButton}" MinHeight="44">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="82" />
@@ -147,12 +147,12 @@
                             <TextBlock Text="Tiket terlambat" Style="{StaticResource SectionHeading}" />
                             <TextBlock Text="Tiket terbuka yang sudah lewat jatuh tempo." Style="{StaticResource MutedText}"
                                        TextWrapping="Wrap" Margin="0,2,0,6" />
-                            <Button x:Name="OverdueTickets" DataContext="{Binding Overdue}" Click="SelectSegment"
+                            <Button x:Name="OverdueTickets" DataContext="{Binding Overdue}" Click="OpenSegmentInCanvas"
                                     Style="{StaticResource ChartButton}" MinHeight="66">
                                 <StackPanel Margin="5,0">
                                     <TextBlock Text="{Binding Count}" FontFamily="{StaticResource DataFont}" FontSize="30"
                                                Foreground="{DynamicResource DangerTextBrush}" />
-                                    <TextBlock Text="Lihat tiket" />
+                                    <TextBlock Text="Buka di Canvas" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>

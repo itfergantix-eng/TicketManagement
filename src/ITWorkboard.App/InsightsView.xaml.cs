@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
-using System.Windows.Threading;
 using ITWorkboard.Core;
 
 namespace ITWorkboard.App;
@@ -13,23 +12,25 @@ public partial class InsightsView : UserControl
 
     public InsightsView() => InitializeComponent();
 
-    private void LoadInsights(object sender, RoutedEventArgs e)
+    private async void LoadInsights(object sender, RoutedEventArgs e)
     {
-        if (DataContext is InsightsViewModel model) _ = model.Refresh();
+        if (DataContext is not InsightsViewModel model) return;
+        await model.Refresh();
+        if (!IsLoaded) return;
+        if (TicketResults.SelectedIndex < 0 && model.Selected is { Count: > 0 })
+            TicketResults.SelectedIndex = 0;
+        InsightsScroll.ScrollToTop();
     }
 
-    private void SelectSegment(object sender, RoutedEventArgs e)
+    private async void OpenSegmentInCanvas(object sender, RoutedEventArgs e)
     {
-        if (DataContext is not InsightsViewModel model || sender is not Button { DataContext: InsightSegment segment } button) return;
+        if (DataContext is not InsightsViewModel model || sender is not Button { DataContext: InsightSegment segment } button
+            || Window.GetWindow(this) is not MainWindow window) return;
 
         selectedChartButton = button;
         model.Select(segment);
-        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
-        {
-            TicketResults.SelectedIndex = segment.Count > 0 ? 0 : -1;
-            FocusTicketResults();
-            InsightsScroll.ScrollToBottom();
-        });
+        TicketResults.SelectedIndex = segment.Count > 0 ? 0 : -1;
+        await window.OpenInsightInStudio(segment, segment.Tickets.FirstOrDefault()?.Id, StudioView.Canvas);
     }
 
     private void BackToCharts(object sender, RoutedEventArgs e)
